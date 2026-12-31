@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>포자위키</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fffdf3;--card:#fff;--ink:#2b2614;--mute:#837a58;--line:#f0e6b8;--y:#ffd21f;--soft:#fff3b0;color-scheme:light}
+:root[data-theme=dark]{--bg:#17150d;--card:#211e12;--ink:#fbf6dd;--mute:#aaa17c;--line:#3b351d;--y:#ffd83d;--soft:#453b10;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.7 'IBM Plex Sans KR',sans-serif;background:var(--bg);color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 15px}
+button:hover{border-color:var(--y);background:var(--soft)}
+.go{background:var(--y);border-color:var(--y);color:var(--on,#2b2614);font-weight:600}
+.go:hover{background:var(--y);filter:brightness(1.06)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 20px;background:var(--y);color:var(--on,#2b2614)}
+header h1{font:28px Jua,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}.row{display:flex;gap:6px}.row button{flex:1;padding:6px}input[type=color]{height:42px;padding:4px}
+header button{background:#fff;color:#2b2614;border:0}
+#net{margin-left:auto;font-weight:600;font-size:13px}
+#menu{display:none}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 62px)}
+aside{border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+#list{list-style:none;padding:0;flex:1;overflow:auto}
+#list button{width:100%;text-align:left;border:0;background:none;border-radius:10px}
+#list button.on{background:var(--soft);font-weight:600}
+main{padding:28px clamp(16px,5vw,64px);max-width:1100px;width:100%}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+h2{font:38px/1.25 Jua,sans-serif;margin-right:auto;overflow-wrap:anywhere}
+#meta{color:var(--mute);font-size:13px;margin-bottom:16px}
+.sheet{background:var(--card);border:1px solid var(--line);border-top:8px solid var(--y);border-radius:6px 6px 24px 24px;padding:24px}
+#banner{width:100%;height:clamp(110px,24vw,230px);object-fit:cover;border-radius:20px;margin-bottom:16px;display:block}#banner[hidden]{display:none}
+.picks{display:flex;flex-wrap:wrap;gap:4px}.picks button{padding:4px 9px}
+iframe{width:100%;border:0;display:block;min-height:200px}
+#editor{display:none;gap:14px;grid-template-columns:1fr 1fr}
+#editor textarea{height:60vh;resize:vertical;font:13px/1.7 monospace}
+#tools{display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.editing #editor{display:grid}.editing #tools{display:flex}.editing #view,.editing .read{display:none}
+body:not(.editing) .write{display:none}
+dialog{margin:auto;width:min(520px,92vw);background:var(--card);color:var(--ink);border:2px solid var(--y);border-radius:20px;padding:22px}
+dialog::backdrop{background:#0007}
+dialog>*{margin-bottom:10px}
+#toast{position:fixed;bottom:20px;left:50%;translate:-50%;background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:99px;display:none;z-index:9}
+@media(max-width:760px){
+#menu{display:block}header h1{font-size:22px}header{padding:10px;gap:6px}
+.wrap{display:block}aside{display:none;border:0;border-bottom:2px solid var(--y);max-height:60vh}.open aside{display:flex}
+#editor{grid-template-columns:1fr}#editor textarea{height:40vh}}
+</style>
+</head>
+<body>
+<header>
+<button id="menu" aria-label="문서 목록">☰</button>
+<h1 id="brand">🍄 포자위키</h1>
+<span id="net">연결 준비 중</span>
+<button id="nodeBtn">📡 노드 되기</button>
+<button id="share">공유</button>
+<button id="theme" aria-label="테마 전환">🌙</button>
+</header>
+<div class="wrap">
+<aside>
+<select id="wikis" aria-label="위키 선택"></select>
+<div class="row"><button id="make">새 위키</button><button id="mergeBtn">머지</button><button id="setting">위키 꾸미기</button></div>
+<input id="q" placeholder="제목과 내용 검색">
+<button class="go" id="new">새 문서</button>
+<ul id="list"></ul>
+<input id="nick" placeholder="내 닉네임" maxlength="20">
+</aside>
+<main>
+<img id="banner" alt="" hidden>
+<div class="top">
+<h2 id="title"></h2>
+<button class="read" id="deco">꾸미기</button>
+<button class="read" id="hist">기록</button>
+<button class="read" id="del">삭제</button>
+<button class="read go" id="edit">편집</button>
+<button class="write" id="cancel">취소</button>
+<button class="write go" id="save">저장</button>
+</div>
+<p id="meta"></p>
+<div id="tools"></div>
+<div class="sheet" id="view"></div>
+<div id="editor"><textarea id="src" maxlength="60000" aria-label="문서 원문"></textarea><div class="sheet" id="prev"></div></div>
+</main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/webtorrent@1.9.7/webtorrent.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const TRACKERS=['wss://tracker.openwebtorrent.com','wss://tracker.webtorrent.dev','wss://tracker.btorrent.xyz'];
+const room=decodeURIComponent(location.hash.slice(1))||'main';
+const KEY='pozawiki:'+room, HOME='대문';
+const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{toast('저장 공간이 부족해요')}};
+let pages={};try{pages=JSON.parse(load(KEY))||{}}catch{}
+let cur=HOME, base=0, client;
+const peers=new Set();
+const idOf=t=>t.trim().toLowerCase();
+const get=id=>Object.hasOwn(pages,id)?pages[id]:null;
+if(!get(HOME))pages[HOME]={title:HOME,t:0,by:'포자',body:`# 포자위키에 오신 걸 환영해요
+
+서버 없이 **브라우저끼리** 문서를 주고받는 위키예요. [[문법 안내]]를 눌러 보세요.`};
+if(!get('문법 안내'))pages['문법 안내']={title:'문법 안내',t:0,by:'포자',body:`## 기본 문법
+
+**굵게**, *기울임*, \`코드\`, [[대문]], [외부 링크](https://webtorrent.io)
+
+- 목록 하나
+- 목록 둘
+
+## HTML + CSS
+
+<style>.spore{background:#ffd21f;color:#2b2614;padding:18px;border-radius:40px 40px 8px 8px;text-align:center}</style>
+
+<div class="spore">HTML과 CSS를 그대로 쓸 수 있어요</div>`};
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function md(src){
+  const keep=[], hold=h=>`\n\n\u0001${keep.push(h)-1}\u0001\n\n`;
+  src=src.replace(/\u0001/g,'').replace(/```[^\n]*\n([\s\S]*?)```/g,(_,c)=>hold('<pre><code>'+esc(c)+'</code></pre>'))
+    .replace(/<(style|pre)[\s\S]*?<\/\1>/gi,m=>hold(m));
+  const inline=s=>s.replace(/`([^`]+)`/g,(_,c)=>'<code>'+esc(c)+'</code>')
+    .replace(/\[\[([^\]]+)\]\]/g,(_,t)=>`<a href="#" data-p="${esc(t)}" class="${get(idOf(t))&&!get(idOf(t)).del?'':'none'}">${esc(t)}</a>`)
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,(_,t,u)=>`<a href="${esc(u)}">${t}</a>`)
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<i>$1</i>');
+  return src.split(/\n\s*\n/).map(b=>{
+    b=b.trim();let m;
+    if(!b)return'';
+    if(m=b.match(/^\u0001(\d+)\u0001$/))return keep[m[1]];
+    if(b[0]==='<')return b;
+    return b.split('\n').map(l=>{
+      if(m=l.match(/^(#{1,4}) (.*)/))return`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;
+      if(m=l.match(/^[-*] (.*)/))return`<li>${inline(m[1])}</li>`;
+      if(m=l.match(/^> (.*)/))return`<blockquote>${inline(m[1])}</blockquote>`;
+      return`<p>${inline(l)}</p>`;
+    }).join('').replace(/(<li>.*?<\/li>)+/g,'<ul>$&</ul>');
+  }).join('\n');
+}
+// 문서는 스크립트가 차단된 iframe 안에서만 렌더링 (남이 보낸 HTML 보호)
+function render(box,body){
+  const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n);
+  const f=document.createElement('iframe');
+  f.sandbox='allow-same-origin';f.title='문서 내용';
+  f.srcdoc=`<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src https: data:"><style>body{margin:0;display:flow-root;font:15px/1.8 sans-serif;color:${v('--ink')};overflow-wrap:anywhere}h1,h2{border-bottom:2px solid ${v('--y')}}a{color:inherit;text-decoration-color:${v('--y')};text-decoration-thickness:3px}a.none{opacity:.55;text-decoration-style:dashed}pre,code,blockquote{background:${v('--soft')};border-radius:6px;padding:2px 6px}pre{padding:12px;overflow:auto}blockquote{margin:8px 0}img,table{max-width:100%}td,th{border:1px solid ${v('--line')};padding:4px 10px}</style>${md(body)}`;
+  f.onload=()=>{
+    const d=f.contentDocument, fit=()=>f.style.height=d.body.offsetHeight+24+'px';
+    fit();
+    d.addEventListener('click',e=>{
+      const a=e.target.closest('a');if(!a)return;
+      e.preventDefault();
+      if(box.id!=='view')return;
+      if(a.dataset.p)open_(a.dataset.p);
+      else if(/^https?:/.test(a.getAttribute('href')))window.open(a.href,'_blank','noopener');
+    });
+  };
+  box.replaceChildren(f);
+}
+function list(){
+  const q=$('q').value.toLowerCase();
+  $('list').replaceChildren(...Object.entries(pages)
+    .filter(([,p])=>!p.del&&(p.title+p.body).toLowerCase().includes(q))
+    .sort((a,b)=>b[1].t-a[1].t)
+    .map(([id,p])=>{
+      const li=document.createElement('li'),b=document.createElement('button');
+      b.textContent=`${p.icon||''} ${p.title}`;b.className=id===idOf(cur)?'on':'';
+      b.onclick=()=>open_(p.title);li.append(b);return li;
+    }));
+}
+function show(){
+  const p=get(idOf(cur)), live=p&&!p.del;
+  $('title').textContent=live?`${p.icon||''} ${p.title}`:cur;
+  const bn=(live&&p.banner)||meta.banner;
+  $('banner').hidden=!bn;if(bn)$('banner').src=bn;
+  $('meta').textContent=live?(p.t?`${p.by} 님이 ${new Date(p.t).toLocaleString('ko')}에 수정`:'기본 문서'):'아직 없는 문서예요. 편집을 눌러 만들어 주세요.';
+  render($('view'),live?p.body:'');list();
+}
+function open_(t){
+  if(document.body.classList.contains('editing')&&!confirm('편집 중인 내용을 버릴까요?'))return;
+  cur=t.trim().slice(0,80);document.body.classList.remove('editing','open');show();
+}
+const okIcon=v=>typeof v==='string'&&v.length<=16?v:'';
+const okImg=v=>typeof v==='string'&&v.length<=50000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
+async function shrink(file){
+  const img=await createImageBitmap(file), c=document.createElement('canvas');
+  for(let w=Math.min(1200,img.width);w>40;w=Math.round(w*.8)){
+    c.width=w;c.height=Math.max(1,Math.round(img.height*w/img.width));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    const url=c.toDataURL('image/jpeg',.72);
+    if(url.length<=50000)return url;
+  }
+  throw Error('too big');
+}
+function decoDialog(head,now,extra,done){
+  const emojis=['🍄','🌼','⭐','📚','🎮','🎨','🐱','🚀','💡','🔥','🎵','🌙'];
+  dialog(`<h3>${head}</h3>${extra}<p class="picks">${emojis.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</p><input id="ic" maxlength="16" placeholder="이모티콘 직접 입력" value="${esc(now.icon||'')}"><label>배너 이미지<input id="bn" type="file" accept="image/*"></label><label><input id="nb" type="checkbox" style="width:auto"> 배너 지우기</label><br><button class="go" id="ok">적용</button>`);
+  $('dlg').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>$('ic').value=b.dataset.e);
+  $('ok').onclick=async()=>{
+    let banner=now.banner||'';
+    try{if($('bn').files[0])banner=await shrink($('bn').files[0])}catch{return toast('이 이미지는 쓸 수 없어요')}
+    if($('nb').checked)banner='';
+    done($('ic').value.trim(),banner);$('dlg').close();
+  };
+}
+function merge(p,from){
+  if(!p||typeof p.title!=='string'||typeof p.body!=='string'||typeof p.by!=='string'||!Number.isFinite(p.t))return;
+  if(p.title.length>80||p.body.length>60000||p.by.length>20||p.t>Date.now()+3e5)return;
+  const id=idOf(p.title), old=get(id);
+  if(!id||id==='__proto__'||old&&(old.t>p.t||old.t===p.t&&old.by+old.body>=p.by+p.body))return;
+  const h=old?[{t:old.t,by:old.by,body:old.body},...(old.h||[])].slice(0,10):[];
+  pages[id]={title:p.title,body:p.body,icon:okIcon(p.icon),banner:okImg(p.banner),by:p.by,t:p.t,del:!!p.del,h};
+  store(KEY,JSON.stringify(pages));
+  peers.forEach(w=>w!==from&&send(w,{page:wireData(pages[id])}));
+  if(!document.body.classList.contains('editing'))show();else list();
+  return true;
+}
+const PUBLIC=room==='main', okColor=c=>/^#[0-9a-f]{6}$/i.test(c);
+let meta={name:'새 위키',color:'#ffd21f',t:0};
+try{meta=JSON.parse(load(KEY+':meta'))||meta}catch{}
+if(PUBLIC)meta={name:'포자위키 공용방',color:'#ffd21f',t:0};
+let wikis={};try{wikis=JSON.parse(load('pz-wikis'))||{}}catch{}
+function paint(){
+  const c=meta.color, st=document.documentElement.style, n=parseInt(c.slice(1),16);
+  st.setProperty('--y',c);
+  st.setProperty('--on',(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>145?'#1f1b0c':'#ffffff');
+  for(const [k,v] of [['--soft',28],['--line',24],['--bg',4]])st.setProperty(k,`color-mix(in srgb,${c} ${v}%,var(--card))`);
+  $('brand').textContent=`${meta.icon||'🍄'} ${meta.name}`;document.title=meta.name;
+  wikis.main='포자위키 공용방';wikis[room]=meta.name;store('pz-wikis',JSON.stringify(wikis));
+  $('wikis').replaceChildren(...Object.entries(wikis).map(([id,name])=>new Option(id==='main'?name:`${name} (${id.slice(-4)})`,id,false,id===room)));
+}
+function mergeMeta(m,from){
+  if(PUBLIC||!m||typeof m.name!=='string'||!m.name||m.name.length>30||!okColor(m.color)||!Number.isFinite(m.t)||m.t<=meta.t||m.t>Date.now()+3e5)return;
+  meta={name:m.name,color:m.color,t:m.t,icon:okIcon(m.icon),banner:okImg(m.banner)};store(KEY+':meta',JSON.stringify(meta));
+  paint();show();
+  peers.forEach(w=>w!==from&&send(w,{meta}));
+}
+const go=id=>{
+  if(document.body.classList.contains('editing')&&!confirm('편집 중인 내용을 버릴까요?'))return paint();
+  document.body.classList.remove('editing');location.hash=id==='main'?'':encodeURIComponent(id);
+};
+const wireData=({h,...p})=>p;
+function send(w,o){try{w.extended('pz_sync',{j:JSON.stringify(o)})}catch{peers.delete(w)}}
+const status=()=>{
+  $('net').textContent=`● 피어 ${peers.size}명`;
+  if(window.name==='pz-node')parent.postMessage({pz:room,n:peers.size},'*');
+};
+function extension(wire){
+  function Sync(){}
+  Sync.prototype.name='pz_sync';
+  Sync.prototype.onExtendedHandshake=h=>{
+    if(!h.m||!h.m.pz_sync)return;
+    peers.add(wire);status();
+    send(wire,{meta,have:Object.values(pages).map(p=>[idOf(p.title),p.t])});
+  };
+  Sync.prototype.onMessage=buf=>{
+    try{
+      const colon=buf.indexOf(58,4), dec=new TextDecoder();
+      const n=+dec.decode(buf.subarray(4,colon));
+      const m=JSON.parse(dec.decode(buf.subarray(colon+1,colon+1+n)));
+      if(m.meta)mergeMeta(m.meta,wire);
+      if(m.page)merge(m.page,wire);
+      if(m.have){
+        const have=new Map(m.have);
+        Object.values(pages).filter(p=>p.t>(have.get(idOf(p.title))??0)).forEach(p=>send(wire,{page:wireData(p)}));
+      }
+    }catch(e){console.warn(e)}
+  };
+  return Sync;
+}
+async function connect(){
+  try{
+    client=new WebTorrent();
+    client.on('error',e=>{console.warn(e);toast('연결 오류: '+e.message)});
+    // 같은 방 이름 → 같은 infohash → 서로를 발견
+    const hash=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(KEY));
+    const hex=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
+    client.add(hex,{announce:TRACKERS}).on('wire',w=>{
+      w.use(extension(w));
+      w.on('close',()=>{peers.delete(w);status()});
+    });
+    status();
+  }catch(e){console.warn(e);$('net').textContent='오프라인 (새로고침으로 재연결)'}
+}
+let timer;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',2500)}
+function dialog(html){$('dlg').innerHTML=html+'<form method="dialog"><button>닫기</button></form>';$('dlg').showModal()}
+
+$('edit').onclick=()=>{
+  const p=get(idOf(cur));base=p?p.t:0;
+  $('src').value=p&&!p.del?p.body:'';
+  document.body.classList.add('editing');render($('prev'),$('src').value);
+};
+let pt;$('src').oninput=()=>{clearTimeout(pt);pt=setTimeout(()=>render($('prev'),$('src').value),300)};
+$('cancel').onclick=()=>{document.body.classList.remove('editing');show()};
+function commit(body,del,extra){
+  const p=get(idOf(cur));
+  document.body.classList.remove('editing');
+  merge({title:p?p.title:cur,body,del,icon:p?.icon,banner:p?.banner,...extra,by:$('nick').value.trim()||'익명 포자',t:Math.max(Date.now(),(p?.t||0)+1)});
+}
+$('save').onclick=()=>{
+  if((get(idOf(cur))?.t||0)!==base&&!confirm('편집하는 동안 다른 사람이 수정했어요. 덮어쓸까요?'))return;
+  commit($('src').value);toast('저장했어요');
+};
+$('del').onclick=()=>{if(get(idOf(cur))&&idOf(cur)!==HOME&&confirm('이 문서를 삭제할까요?')){commit('',true);open_(HOME)}};
+$('deco').onclick=()=>{
+  const p=get(idOf(cur));
+  if(!p||p.del)return toast('문서를 먼저 저장해 주세요');
+  decoDialog('문서 꾸미기',p,'',(icon,banner)=>commit(get(idOf(cur)).body,false,{icon,banner}));
+};
+$('hist').onclick=()=>{
+  const h=get(idOf(cur))?.h||[];
+  dialog('<h3>이전 버전</h3>'+(h.map((r,i)=>`<p><button data-i="${i}">되돌리기</button> ${esc(r.by)}, ${new Date(r.t).toLocaleString('ko')}</p>`).join('')||'<p>아직 이전 버전이 없어요.</p>'));
+  $('dlg').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{commit(h[b.dataset.i].body);$('dlg').close()});
+};
+$('new').onclick=()=>{const t=prompt('새 문서 제목');if(t&&t.trim()){open_(t);if(!get(idOf(cur))||get(idOf(cur)).del)$('edit').click()}};
+$('wikis').onchange=e=>go(e.target.value);
+$('make').onclick=()=>{
+  dialog(`<h3>새 위키 만들기</h3><p>고유한 ID를 가진 별도 네트워크가 생겨요.</p><input id="wn" maxlength="30" placeholder="위키 이름"><label>테마 색<input id="wc" type="color" value="#ffd21f"></label><button class="go" id="ok">만들기</button>
+  <p>초대받은 위키가 있다면</p><input id="jid" placeholder="위키 링크 또는 ID"><button id="join">참가</button>`);
+  $('ok').onclick=()=>{
+    const id='w-'+[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    store('pozawiki:'+id+':meta',JSON.stringify({name:$('wn').value.trim()||'새 위키',color:$('wc').value,t:Date.now()}));
+    $('dlg').close();go(id);
+  };
+  $('join').onclick=()=>{
+    const id=($('jid').value.trim().split('#').pop()).toLowerCase();
+    if(!/^(main|w-[0-9a-f]{32})$/.test(id))return toast('위키 ID를 확인해 주세요');
+    $('dlg').close();go(id);
+  };
+};
+$('setting').onclick=()=>{
+  if(PUBLIC)return toast('공용방 꾸밈은 고정이에요');
+  const colors=['#ffd21f','#ff9f43','#ff7eb6','#8bd450','#4db8ff','#8b6cff'];
+  decoDialog('위키 꾸미기',meta,`<input id="wn" maxlength="30" value="${esc(meta.name)}"><p>${colors.map(c=>`<button data-c="${c}" style="background:${c};width:36px;height:36px" aria-label="${c}"></button>`).join(' ')}</p><input id="wc" type="color" value="${meta.color}">`,
+    (icon,banner)=>mergeMeta({name:$('wn').value.trim()||meta.name,color:$('wc').value,icon,banner,t:Math.max(Date.now(),meta.t+1)}));
+  $('dlg').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>$('wc').value=b.dataset.c);
+};
+$('mergeBtn').onclick=()=>{
+  const others=Object.entries(wikis).filter(([id])=>id!==room);
+  if(!others.length)return toast('가져올 다른 위키가 없어요');
+  dialog(`<h3>위키 머지</h3><p>고른 위키의 문서를 지금 위키로 합쳐요. 제목이 같으면 최신 수정본을 쓰고, 이전 내용은 기록에 남아요.</p><select id="from">${others.map(([id,n])=>`<option value="${esc(id)}">${esc(n)} (${esc(id.slice(-4))})</option>`).join('')}</select> <button class="go" id="ok">머지</button>`);
+  $('ok').onclick=()=>{
+    if(document.body.classList.contains('editing'))return toast('편집을 먼저 끝내 주세요');
+    let src={};try{src=JSON.parse(load('pozawiki:'+$('from').value))||{}}catch{}
+    if(!confirm('합친 문서는 이 위키의 모든 참여자에게 전달돼요. 진행할까요?'))return;
+    const count=Object.values(src).filter(p=>!p.del&&merge(wireData(p))).length;
+    $('dlg').close();toast(`문서 ${count}개를 합쳤어요`);
+  };
+};
+$('share').onclick=()=>{
+  dialog(`<h3>공유</h3><p>아래 링크나 ID를 보내면 같은 위키에 참가해요.</p><input readonly value="${esc(location.href)}"><input readonly value="${esc(room)}">
+  <button class="go" id="mk">백업 토렌트 만들기</button><textarea id="mag" rows="3" placeholder="마그넷 링크"></textarea><button id="im">마그넷에서 가져오기</button>`);
+  $('mk').onclick=()=>{
+    if(!client)return toast('연결이 필요해요');
+    const out=$('mag'), file=new File([JSON.stringify(Object.values(pages).map(wireData))],'pozawiki.json');
+    client.seed(file,{announce:TRACKERS},t=>{out.value=t.magnetURI;toast('이 탭이 열려 있는 동안 배포해요')});
+  };
+  $('im').onclick=()=>{
+    const m=$('mag').value.trim();
+    if(!client||!m.startsWith('magnet:'))return toast('마그넷 링크를 확인해 주세요');
+    toast('가져오는 중');
+    client.add(m,{announce:TRACKERS},t=>{
+      if(t.length>5e6){t.destroy();return toast('파일이 너무 커요')}
+      t.files[0].getBlob(async(e,blob)=>{
+        try{JSON.parse(await blob.text()).forEach(p=>merge(p));toast('가져왔어요')}catch{toast('포자위키 백업이 아니에요')}
+      });
+    });
+  };
+};
+function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'☀️':'🌙'}
+theme(load('pz-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{
+  const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  theme(t);store('pz-theme',t);
+  document.body.classList.contains('editing')?render($('prev'),$('src').value):show();
+};
+$('menu').onclick=()=>document.body.classList.toggle('open');
+$('q').oninput=list;
+$('nick').value=load('pz-nick')||'';
+$('nick').onchange=()=>store('pz-nick',$('nick').value);
+onhashchange=()=>location.reload();
+// 노드 모드: 고른 위키마다 숨은 프레임이 연결을 맡는다
+let hosted=[], lock=null;
+const frames=new Map(), counts={};
+async function wake(){
+  if(!hosted.length||document.hidden||lock&&!lock.released)return;
+  try{lock=await navigator.wakeLock.request('screen')}catch{lock=null;toast('화면 켜둠을 쓸 수 없어요. 기기의 자동 잠금을 꺼 주세요')}
+}
+function setNode(ids){
+  hosted=ids;
+  try{sessionStorage.setItem('pz-node',JSON.stringify(ids))}catch{}
+  for(const [id,f] of frames)if(!ids.includes(id)||id===room){f.remove();frames.delete(id);delete counts[id]}
+  for(const id of ids){
+    if(id===room||frames.has(id))continue;
+    const f=document.createElement('iframe'), u=new URL(location.href);
+    u.search='?node='+id;u.hash=id;
+    f.name='pz-node';f.src=u.href;f.tabIndex=-1;f.setAttribute('aria-hidden','true');
+    f.style.cssText='position:fixed;left:-9px;width:1px;height:1px;min-height:0;opacity:0';
+    document.body.append(f);frames.set(id,f);
+  }
+  $('nodeBtn').textContent=ids.length?`📡 노드 ${ids.length}개 실행 중`:'📡 노드 되기';
+  if(ids.length)wake();else{lock?.release();lock=null}
+}
+addEventListener('message',e=>{
+  const id=e.data?.pz;
+  if(frames.get(id)?.contentWindow===e.source)counts[id]=e.data.n;
+});
+document.addEventListener('visibilitychange',wake);
+$('nodeBtn').onclick=()=>{
+  dialog(`<h3>노드 되기</h3><p>고른 위키를 이 기기에서 계속 배포해요. 이 화면을 켜 둔 채로 두세요.</p>${Object.entries(wikis).map(([id,n])=>`<label style="display:block"><input type="checkbox" style="width:auto" value="${esc(id)}" ${hosted.includes(id)||!hosted.length&&id===room?'checked':''}> ${esc(n)} (${esc(id.slice(-4))})${hosted.includes(id)?`, 피어 ${id===room?peers.size:counts[id]||0}명`:''}</label>`).join('')}<button class="go" id="ok">호스트 시작</button> <button id="stop">중지</button>`);
+  $('ok').onclick=()=>{
+    const ids=[...$('dlg').querySelectorAll('input:checked')].map(i=>i.value);
+    setNode(ids);$('dlg').close();toast(ids.length?`위키 ${ids.length}개를 호스트해요`:'노드를 껐어요');
+  };
+  $('stop').onclick=()=>{setNode([]);$('dlg').close()};
+};
+paint();show();connect();
+if(window.name!=='pz-node')try{
+  const saved=JSON.parse(sessionStorage.getItem('pz-node'));
+  if(saved?.length)setNode(saved);
+}catch{}
+</script>
+</body>
+</html>
