@@ -888,7 +888,7 @@ async function mergeMods(list,from){
   const news=[];
   for(const m of list){
     if(!m||![m.k,m.x,m.w,m.n,m.su,m.pub,m.sig].every(v=>typeof v==='string')||typeof m.v!=='boolean'||!Number.isFinite(m.t)||m.t>Date.now()+3e5)continue;
-    if(!({lock:()=>m.x&&m.x.length<=80&&m.x===idOf(m.x),block:()=>UID.test(m.x),member:()=>UID.test(m.x),link:()=>['nostr','supabase','ipfs'].includes(m.x),public:()=>m.x==='wiki'&&m.su===OWNER}[m.k]?.())||m.w.length>wMax(m.k)||m.n.length>60||!isStaff(m.su))continue;
+    if(!({lock:()=>m.x&&m.x.length<=80&&m.x===idOf(m.x),block:()=>UID.test(m.x),member:()=>UID.test(m.x),link:()=>LINKS.includes(m.x),public:()=>m.x==='wiki'&&m.su===OWNER}[m.k]?.())||m.w.length>wMax(m.k)||m.n.length>60||!isStaff(m.su))continue;
     if(m.k==='block'&&m.v&&isStaff(m.x))continue; // 운영진은 차단할 수 없다. 운영자는 주인이 먼저 해임
     const id=m.k+' '+m.x, older=()=>{const o=Object.hasOwn(mods,id)?mods[id]:null;return o&&isStaff(o.su)&&(o.t>m.t||o.t===m.t&&o.sig>=m.sig)};
     if(older()||!await sigOk(m,modText(m))||older())continue;
@@ -1015,14 +1015,13 @@ function staffDialog(){
   const rows=[...m].sort((a,b)=>RANK.indexOf(role(a[0]))-RANK.indexOf(role(b[0]))||online.has(b[0])-online.has(a[0])||b[1].t-a[1].t).slice(0,200);
   const locks=Object.values(mods).filter(x=>x.k==='lock'&&modOf('lock',x.x)), log=Object.values(mods).filter(x=>isStaff(x.su)).sort((a,b)=>b.t-a.t).slice(0,50);
   const WORD={block:['차단','차단 해제'],member:['회원으로 지정','회원 해제'],lock:['문서 보호','보호 해제'],link:['연결 설정','연결 끄기'],public:['탐색에 공개','탐색에서 내림']};
-  const LINK={nostr:'Nostr',supabase:'Supabase',ipfs:'IPFS 백업'};
   dialog(`<h3>🛡️ 운영 도구</h3><h3>사람</h3>${rows.map(([u,x])=>{
     const k=role(u), fixed=k==='owner'||k==='admin'&&!priv||u===me.uid;
     return`<div class="man"><span>${online.has(u)?'<b title="접속 중">●</b> ':''}${esc(x.n||'익명 포자')} <small>${code(u)}${u===me.uid?' (나)':''}${k==='blocked'&&modOf('block',u).n?`, 이유: ${esc(modOf('block',u).n)}`:''}</small></span>${k==='admin'&&priv?`<label><input type="checkbox" data-js="${u}"${adminOf(u).js?' checked':''}> JS 허용 권한</label>`:''}${fixed?`<b>${{owner:'주인',admin:'운영자'}[k]}</b>`:`<select data-u="${u}" aria-label="${esc(x.n)} 역할">${opts([...(priv?[['admin','운영자']]:[]),['member','회원'],['guest','손님'],['blocked','차단']],k)}</select>`}</div>`}).join('')}
   <div class="copy"><input id="uid" placeholder="받은 ID로 추가 (u-로 시작)" aria-label="추가할 사람의 ID"><button id="ua">회원으로 추가</button></div>
   <p><small>같은 닉네임을 쓰는 사람이 있을 수 있으니 # 뒤 글자로 구분하세요.${meta.edit==='all'?' 지금은 누구나 편집할 수 있어서 차단된 사람이 새 신분으로 다시 올 수 있어요. 확실히 막으려면 편집을 ‘회원과 운영진’으로 바꾸세요.':''}</small></p>
   <h3>보호된 문서</h3>${locks.map(x=>`<div class="man"><span>🔒 ${esc(x.w||x.x)}</span><button data-l="${esc(x.x)}">보호 풀기</button></div>`).join('')||'<p>없어요. 문서의 더보기 메뉴에서 보호할 수 있어요.</p>'}
-  <h3>최근 조치</h3>${log.map(x=>`<div class="log"><b>${WORD[x.k][x.v?0:1]}</b> ${x.k==='lock'?esc(x.w||x.x):x.k==='link'?LINK[x.x]:x.k==='public'?'':esc(nameOf(x.x,m))}${x.n?` (${esc(x.n)})`:''}<br><small>${esc(nameOf(x.su,m))}, ${when(x.t)}</small></div>`).join('')||'<p>아직 없어요.</p>'}`,true);
+  <h3>최근 조치</h3>${log.map(x=>`<div class="log"><b>${WORD[x.k][x.v?0:1]}</b> ${x.k==='lock'?esc(x.w||x.x):x.k==='link'?LABEL[x.x]:x.k==='public'?'':esc(nameOf(x.x,m))}${x.n?` (${esc(x.n)})`:''}<br><small>${esc(nameOf(x.su,m))}, ${when(x.t)}</small></div>`).join('')||'<p>아직 없어요.</p>'}`,true);
   const all=(q,f)=>$('dlg').querySelectorAll(q).forEach(f);
   all('[data-u]',e=>e.onchange=async()=>{
     const u=e.dataset.u,n=m.get(u)?.n;
@@ -1078,6 +1077,7 @@ async function unseal(t,r=room,max=2e6){
 
 /* ───────── 연결: 받은 것은 P2P와 똑같이 서명을 확인하고, 내보낼 것은 줄을 세워 보낸다 ───────── */
 let links=[];
+const LABEL={nostr:'Nostr',supabase:'Supabase',firebase:'Firebase',ipfs:'IPFS 백업',s3:'R2·S3 백업'}, LINKS=Object.keys(LABEL);
 const slotName=(k,d)=>k==='cfg'?'cfg':k==='mod'?'mod:'+d.k+' '+d.x:'page:'+idOf(d.title);
 function makeLink(name,label,conf,io){
   const l={name,label,conf,ok:false,err:'',sent:0}, seen=new Set(), q=new Map(), wait=new Map();
@@ -1086,7 +1086,11 @@ function makeLink(name,label,conf,io){
   l.set=(ok,err='')=>{if(dead)return;if(l.ok!==ok||l.err!==err){l.ok=ok;l.err=err;status();const e=document.querySelector(`[data-st="${name}"]`);if(e)e.textContent=l.state()}};
   l.take=async list=>{
     const got=[];
-    for(const t of list)try{const o=await unseal(t);if(o?.d&&typeof o.d.sig==='string')got.push(o)}catch{}
+    for(const t of list)try{got.push(await unseal(t))}catch{}
+    return l.feed(got);
+  };
+  l.feed=async list=>{
+    const got=list.filter(o=>o?.d&&typeof o.d.sig==='string');
     const run=async()=>{
       for(const o of got)seen.add(o.d.sig);
       for(const o of got)if(o.k==='cfg')await mergeCfg(o.d,l);
@@ -1100,7 +1104,7 @@ function makeLink(name,label,conf,io){
     await(inbox=inbox.then(run).catch(e=>console.warn(e)));
   };
   l.drain=()=>{if(!wait.size)return;const all=[...wait.values()];wait.clear();inbox=inbox.then(async()=>{for(const d of all)if(await receive(d,l)==='wait')wait.set(d.sig,d)})};
-  l.offer=(k,d)=>{if(dead||!me||!d?.sig||seen.has(d.sig))return;q.set(slotName(k,d),{k,d});pump()};
+  l.offer=(k,d)=>{if(dead||io.readOnly||!me||!d?.sig||seen.has(d.sig))return;q.set(slotName(k,d),{k,d});pump()};
   const mayPush=p=>iStaff()||signer(p)===me?.uid;
   l.sweep=()=>{ // 저장소에 빠진 것을 채운다
     if(!ready||!meta.sig)return;
@@ -1307,6 +1311,127 @@ function supaIO(conf){
   };
 }
 
+/* ───────── Firebase Realtime Database ───────── */
+const FIRE_RULES=`{
+  "rules": {
+    "pozawiki": {
+      "$room": {
+        ".read": "$room.length === 40",
+        "$slot": {
+          ".write": "newData.exists()",
+          ".validate": "$room.length === 40 && $slot.length === 40 && newData.isString() && newData.val().length < 600000"
+        }
+      }
+    }
+  }
+}`;
+function fireUrl(t){
+  try{const u=new URL(t);return u.protocol==='https:'&&/\.(firebaseio\.com|firebasedatabase\.app)$/.test(u.hostname)?u.origin:''}catch{return''}
+}
+async function fireFetch(url,path,opt){
+  const res=await fetch(url+'/pozawiki/'+path,opt).catch(()=>{throw Error('Firebase에 연결하지 못했어요. 주소를 확인해 주세요')});
+  if(res.ok)return res;
+  throw Error({401:'Firebase가 거절했어요. 보안 규칙을 먼저 게시해 주세요',403:'Firebase가 거절했어요. 보안 규칙을 먼저 게시해 주세요',404:'데이터베이스가 없어요. 주소를 확인해 주세요'}[res.status]||`Firebase 오류 ${res.status}`);
+}
+function fireIO(url){
+  let es,dead=false,tag,first=true;
+  return{
+    single:true,
+    async open(l){
+      tag=await slotOf('room');
+      while(!dead){ // 규칙과 주소를 확인한 뒤 실시간 스트림을 연다
+        try{await fireFetch(url,tag+'.json?shallow=true')}catch(e){l.set(false,e.message);await sleep(20000);continue}
+        if(dead)return;
+        await new Promise(stop=>{
+          es=new EventSource(`${url}/pozawiki/${tag}.json`);
+          const got=async e=>{
+            const m=json(e.data), v=m?.data;
+            await l.take((typeof v==='string'?[v]:v&&typeof v==='object'?Object.values(v):[]).filter(x=>typeof x==='string'));
+            l.set(true);if(first){first=false;l.ready()}
+          };
+          es.addEventListener('put',got);es.addEventListener('patch',got);
+          const end=()=>{es.close();stop()};
+          es.addEventListener('cancel',end);es.addEventListener('auth_revoked',end);
+          es.onerror=()=>{l.set(false,'Firebase에 다시 연결하는 중');if(es.readyState===2)end()};
+        });
+        await sleep(5000);
+      }
+    },
+    put:(slot,data)=>fireFetch(url,`${tag}/${slot}.json?print=silent`,{method:'PUT',body:JSON.stringify(data)}),
+    close(){dead=true;es?.close()}
+  };
+}
+
+/* ───────── R2·S3: 브라우저에서 직접 서명(SigV4)해 백업을 올린다. 비밀 키는 이 기기에만 둔다 ───────── */
+const s3Set=()=>parse('pz-s3:'+room,{kind:'r2',acc:'',region:'',bucket:'',key:'',secret:'',pub:'',auto:false});
+const corsRule=()=>JSON.stringify([{AllowedOrigins:[location.origin],AllowedMethods:['GET','PUT'],AllowedHeaders:['authorization','content-type','x-amz-content-sha256','x-amz-date'],MaxAgeSeconds:3600}],null,2);
+function s3Base(c){
+  if(!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(c.bucket))throw Error('버킷 이름을 확인해 주세요');
+  if(!c.key||!c.secret)throw Error('액세스 키와 비밀 키를 넣어 주세요');
+  if(c.kind==='r2'){
+    const id=c.acc.match(/[0-9a-f]{32}/i)?.[0];if(!id)throw Error('Cloudflare 계정 ID를 확인해 주세요');
+    const zone=c.acc.match(/\.(eu|fedramp)\.r2\./)?.[1];
+    return{host:`https://${id.toLowerCase()}.${zone?zone+'.':''}r2.cloudflarestorage.com`,region:'auto'};
+  }
+  const region=c.region.trim()||'us-east-1';
+  if(!/^[a-z0-9-]+$/.test(region))throw Error('리전을 확인해 주세요');
+  if(c.kind==='s3')return{host:`https://s3.${region}.amazonaws.com`,region};
+  let u;try{u=new URL(c.acc)}catch{}
+  if(!u||u.protocol!=='https:'&&!/^(localhost|127\.0\.0\.1)$/.test(u.hostname))throw Error('https로 시작하는 저장소 주소를 넣어 주세요');
+  return{host:u.origin,region};
+}
+async function s3Sign(c,method,path,body,now=new Date()){
+  const {host,region}=s3Base(c), enc=t=>new TextEncoder().encode(t);
+  const mac=async(k,t)=>new Uint8Array(await crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']),enc(t)));
+  const at=now.toISOString().replace(/[-:]|\.\d+/g,''), day=at.slice(0,8), scope=`${day}/${region}/s3/aws4_request`;
+  const uri='/'+[c.bucket,...path.split('/')].map(x=>encodeURIComponent(x).replace(/[!'()*]/g,h=>'%'+h.charCodeAt(0).toString(16).toUpperCase())).join('/');
+  const sum=hexOf(await sha(body)), H='host;x-amz-content-sha256;x-amz-date';
+  const canon=[method,uri,'',`host:${new URL(host).host}`,`x-amz-content-sha256:${sum}`,`x-amz-date:${at}`,'',H,sum].join('\n');
+  let k=enc('AWS4'+c.secret);for(const t of [day,region,'s3','aws4_request'])k=await mac(k,t);
+  const sig=hexOf(await mac(k,['AWS4-HMAC-SHA256',at,scope,hexOf(await sha(canon))].join('\n')));
+  return{url:host+uri,headers:{'x-amz-date':at,'x-amz-content-sha256':sum,Authorization:`AWS4-HMAC-SHA256 Credential=${c.key}/${scope}, SignedHeaders=${H}, Signature=${sig}`}};
+}
+async function s3Call(c,method,path,body=''){
+  const {url,headers}=await s3Sign(c,method,path,body);
+  const res=await fetch(url,{method,cache:'no-store',headers:{...headers,...(body?{'Content-Type':'application/json'}:{})},...(body?{body}:{})}).catch(()=>{throw Error('저장소에 연결하지 못했어요. 버킷의 CORS 설정을 확인해 주세요')});
+  if(res.ok)return res;
+  const code=(await res.text().catch(()=>'')).match(/<Code>(\w+)<\/Code>/)?.[1]||'';
+  throw Error({NoSuchBucket:'그런 버킷이 없어요',NoSuchKey:'아직 백업이 없어요',SignatureDoesNotMatch:'비밀 키가 맞지 않아요',InvalidAccessKeyId:'액세스 키가 맞지 않아요',RequestTimeTooSkewed:'기기 시계가 맞지 않아요'}[code]||(res.status===403?'이 버킷을 쓸 권한이 없어요':`저장소 오류 ${res.status} ${code}`));
+}
+const s3Path=async n=>`pozawiki/${await slotOf('room')}/${n}.json`;
+const okUrl=t=>{try{const u=new URL(t);return u.protocol==='https:'?u.href:''}catch{return''}};
+async function s3Backup(){
+  const c=s3Set(), body=await backupBody();
+  if(c.pub&&!okUrl(c.pub))throw Error('공개 주소는 https로 시작해야 해요');
+  await s3Call(c,'PUT',await s3Path(new Date().toLocaleDateString('sv')),body); // 날짜별 보관본
+  await s3Call(c,'PUT',await s3Path('latest'),body);
+  await act('link','s3',true,JSON.stringify({t:Date.now(),u:c.pub?c.pub.replace(/\/+$/,'')+'/'+await s3Path('latest'):''}));
+  startLinks();
+}
+function s3IO(url){ // 공개 주소가 있으면 참여자도 백업을 읽어 온다
+  let dead=false;
+  return{
+    readOnly:true,
+    async open(l){
+      let tagNow='';
+      while(!dead){
+        try{
+          const res=await fetch(url,{cache:'no-cache'});if(!res.ok)throw 0;
+          const e=res.headers.get('etag')||'';
+          if(!e||e!==tagNow){
+            let b=JSON.parse(await res.text());if(b.pozawikiSealed)b=await unseal(b.data,room,2e8);
+            if(b.room===room)await l.feed([{k:'cfg',d:b.cfg},...(b.mods||[]).map(d=>({k:'mod',d})),...(b.pages||[]).map(d=>({k:'page',d}))]);
+            tagNow=e;
+          }
+          l.set(true);
+        }catch{l.set(false,'백업 공개 주소를 읽지 못했어요')}
+        await sleep(300000);
+      }
+    },
+    close(){dead=true}
+  };
+}
+
 /* ───────── 어떤 연결을 켤지: 운영진이 서명한 설정을 모든 참여자가 따른다 ───────── */
 const json=t=>{try{return JSON.parse(t)}catch{return null}};
 const okRelays=a=>Array.isArray(a)?a.filter(u=>typeof u==='string'&&/^wss:\/\/[^\s]+$/.test(u)).slice(0,6):[];
@@ -1318,9 +1443,12 @@ function wanted(){
     const n=linkMod('nostr'), s=json(linkMod('supabase')?.w);
     if(n){const a=okRelays(json(n.w));o.nostr=a.length?a:RELAYS}
     if(s&&!supaCheck(s.url,s.key))o.supabase={url:s.url,key:s.key};
+    const f=fireUrl(linkMod('firebase')?.w), u=okUrl(json(linkMod('s3')?.w)?.u);
+    if(f)o.firebase=f;if(u)o.s3=u;
   }else{ // 처음 온 사람: 링크에 담긴 연결 정보로 시작한다
     const b=parse('pz-boot:'+room,null);
     if(b?.s&&!supaCheck(b.s[0],b.s[1]))o.supabase={url:b.s[0],key:b.s[1]};
+    if(fireUrl(b?.f))o.firebase=fireUrl(b.f);if(okUrl(b?.u))o.s3=okUrl(b.u);
     if(b?.n)o.nostr=okRelays(b.n).length?okRelays(b.n):RELAYS;
     else if(lonely)o.nostr=RELAYS;
   }
@@ -1330,16 +1458,19 @@ let lonely=false, linkT;
 function startLinks(){
   const w=wanted();
   links=links.filter(l=>{if(JSON.stringify(w[l.name])===l.conf)return true;l.close();return false});
-  for(const [n,c] of Object.entries(w))if(!links.some(l=>l.name===n))links.push(makeLink(n,{nostr:'Nostr',supabase:'Supabase'}[n],JSON.stringify(c),n==='nostr'?nostrIO(c):supaIO(c)));
+  for(const [n,c] of Object.entries(w))if(!links.some(l=>l.name===n))links.push(makeLink(n,LABEL[n],JSON.stringify(c),{nostr:nostrIO,supabase:supaIO,firebase:fireIO,s3:s3IO}[n](c)));
   status();
 }
 const linkSoon=()=>{clearTimeout(linkT);linkT=setTimeout(startLinks,1200)};
-const linkNames=()=>[linkMod('nostr')&&'Nostr',linkMod('supabase')&&'Supabase',linkMod('ipfs')&&'IPFS 백업'].filter(Boolean).join(', ');
+const linkNames=()=>LINKS.filter(linkMod).map(x=>LABEL[x]).join(', ');
+const alwaysOn=()=>Object.keys(wanted()).length>0;
 const b64u=t=>b64(new TextEncoder().encode(t)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 function bootCode(){ // 아무도 접속해 있지 않아도 새 참가자가 글을 받을 수 있게 링크에 붙인다
   if(!OWNED||!meta.sig)return'';
   const w=wanted(), o={};
   if(w.supabase)o.s=[w.supabase.url,w.supabase.key];
+  if(w.firebase)o.f=w.firebase;
+  if(w.s3)o.u=w.s3;
   if(w.nostr&&JSON.stringify(w.nostr)!==JSON.stringify(RELAYS))o.n=w.nostr;
   return Object.keys(o).length?b64u(JSON.stringify(o)):'';
 }
@@ -1353,8 +1484,9 @@ function readBoot(c,id=room){
 /* ───────── IPFS ───────── */
 const CID=/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,80})$/;
 const ipfsSet=()=>parse('pz-ipfs:'+room,{kind:'pinata',token:'',url:'http://127.0.0.1:5001',auto:false}); // 업로드 열쇠는 이 기기에만 둔다
+const backupBody=async()=>isPublic()?backup():JSON.stringify({pozawikiSealed:1,data:await seal(json(backup()))});
 async function ipfsBackup(){
-  const c=ipfsSet(), body=isPublic()?backup():JSON.stringify({pozawikiSealed:1,data:await seal(json(backup()))});
+  const c=ipfsSet(), body=await backupBody();
   const f=new FormData();f.append('file',new File([body],'pozawiki-backup.json',{type:'application/json'}));
   let url,opt={method:'POST',body:f};
   if(c.kind==='pinata'){
@@ -1379,26 +1511,38 @@ async function ipfsRestore(cid){
   toast('IPFS에서 찾지 못했어요. 잠시 뒤 다시 해 주세요');
 }
 async function autoBackup(){
-  if(!iStaff()||!ipfsSet().auto)return;
-  const last=json(linkMod('ipfs')?.w)?.t||0;
-  if(Date.now()-last<864e5||!Object.values(pages).some(p=>p.t>last))return;
-  try{await ipfsBackup();toast('오늘의 IPFS 백업을 마쳤어요')}catch(e){toast('자동 백업 실패: '+e.message)}
+  if(!iStaff())return;
+  for(const [x,set,run] of [['ipfs',ipfsSet,ipfsBackup],['s3',s3Set,s3Backup]]){
+    const last=json(linkMod(x)?.w)?.t||0;
+    if(!set().auto||Date.now()-last<864e5||!Object.values(pages).some(p=>p.t>last))continue;
+    try{await run();toast(`오늘의 ${LABEL[x]}을 마쳤어요`)}catch(e){toast(`자동 ${LABEL[x]} 실패: ${e.message}`)}
+  }
 }
 
 /* ───────── 백업과 연결 화면 ───────── */
 function linkDialog(){
   if(!iStaff())return ownDialog();
   const n=linkMod('nostr'), s=linkMod('supabase'), sv=json(mods['link supabase']?.w)||{}, i=ipfsSet(), last=json(linkMod('ipfs')?.w);
+  const f=linkMod('firebase'), c3=s3Set(), b3=json(linkMod('s3')?.w);
   const st=x=>{const l=links.find(l=>l.name===x);return`<div class="st" data-st="${x}">${l?esc(l.state()):'꺼져 있어요'}</div>`};
   const mine=i.token||i.kind==='node';
-  dialog(`<h3>🔌 백업과 연결</h3><p>필요한 것만 켜세요. 켜면 모든 참여자에게 적용돼요. ${isPublic()?'이 위키는 탐색에 공개되어 있어서 누구나 읽을 수 있고, IPFS 백업도 암호화하지 않아요.':'글은 암호화해서 보내기 때문에 위키 링크를 아는 사람만 읽을 수 있어요.'}</p>
+  dialog(`<h3>🔌 백업과 연결</h3><p>필요한 것만 켜세요. 켜면 모든 참여자에게 적용돼요. ${isPublic()?'이 위키는 탐색에 공개되어 있어서 누구나 읽을 수 있고, 백업 파일도 암호화하지 않아요.':'글은 암호화해서 보내기 때문에 위키 링크를 아는 사람만 읽을 수 있어요.'}</p>
+  <h3>실시간 저장소</h3>
   <div class="sw${n?' on':''}"><label><input type="checkbox" id="no"${n?' checked':''}> Nostr</label><p>가입 없이 바로 켤 수 있어요. 아무도 접속해 있지 않아도 글이 릴레이를 통해 전달돼요.</p>${st('nostr')}
   <details><summary>릴레이 바꾸기</summary><textarea id="nr" rows="3" aria-label="릴레이 주소">${esc((okRelays(json(mods['link nostr']?.w)).length?okRelays(json(mods['link nostr']?.w)):RELAYS).join('\n'))}</textarea><button id="ns">릴레이 저장</button></details></div>
   <div class="sw${s?' on':''}"><label><input type="checkbox" id="so"${s?' checked':''}> Supabase</label><p>내 데이터베이스에 모든 글을 저장해요. 무료 계정으로 충분해요.</p>${st('supabase')}
   <details id="sd"${s?'':''}><summary>연결 설정</summary><p>1. Supabase에서 프로젝트를 만들고 SQL Editor에 아래 SQL을 붙여 넣어 실행하세요.</p><button id="sq">SQL 복사</button><p>2. 프로젝트 주소와 publishable 키를 넣으세요. 이 키는 참여자 모두에게 전달돼요.</p><input id="su" placeholder="https://xxxx.supabase.co" aria-label="프로젝트 주소" value="${esc(sv.url||'')}"><input id="sk" placeholder="sb_publishable_..." aria-label="publishable 키" value="${esc(sv.key||'')}"><button class="go" id="sc">연결</button></details></div>
+  <div class="sw${f?' on':''}"><label><input type="checkbox" id="fo"${f?' checked':''}> Firebase</label><p>Google의 Realtime Database에 모든 글을 저장해요. 고친 글이 바로 전달돼요.</p>${st('firebase')}
+  <details id="fd"><summary>연결 설정</summary><p>1. Firebase 프로젝트에서 Realtime Database를 만들고, 규칙 탭에 아래 규칙을 붙여 넣어 게시하세요. 다른 앱과 함께 쓰는 데이터베이스라면 기존 규칙에 pozawiki 부분만 더하세요.</p><button id="fr">규칙 복사</button><p>2. 데이터 탭에 보이는 데이터베이스 주소를 넣으세요.</p><input id="fu" placeholder="https://xxxx.firebasedatabase.app" aria-label="데이터베이스 주소" value="${esc(mods['link firebase']?.w||'')}"><button class="go" id="fc">연결</button></details></div>
+  <h3>백업</h3>
   <div class="sw${last?' on':''}"><label>IPFS 백업</label><p>위키 전체를 한 파일로 IPFS에 보관해요.</p><div class="st">${last?`마지막 백업 ${when(last.t)}`:'아직 백업이 없어요'}</div>${last&&CID.test(last.cid)?`<div class="copy"><input readonly aria-label="백업 주소" value="${last.cid}"><button id="ic1">복사</button></div>`:''}
   <details id="id"${mine?'':' open'}><summary>올릴 곳</summary><select id="ik" aria-label="올릴 곳">${opts([['pinata','Pinata (무료 계정)'],['node','내 IPFS 노드 (Kubo)']],i.kind)}</select><input id="it" type="password" autocomplete="off" placeholder="Pinata JWT" aria-label="Pinata JWT" value="${esc(i.token)}"><input id="iu" placeholder="http://127.0.0.1:5001" aria-label="노드 주소" value="${esc(i.url)}"><p>열쇠는 이 기기에만 저장되고 아무에게도 보내지 않아요.</p></details>
   <label><input type="checkbox" id="ia"${i.auto?' checked':''}> 이 기기가 켜져 있을 때 하루 한 번 자동 백업</label><button class="go" id="ib">지금 백업</button></div>
+  <div class="sw${b3?' on':''}"><label>R2·S3 백업</label><p>내 버킷에 최신본과 날짜별 보관본을 저장해요.</p><div class="st">${b3?`마지막 백업 ${when(b3.t)}`:'아직 백업이 없어요'}</div>${b3?.u?st('s3'):''}
+  <details${c3.key?'':' open'}><summary>저장소 설정</summary><select id="bk3" aria-label="저장소 종류">${opts([['r2','Cloudflare R2'],['s3','Amazon S3'],['etc','그 밖의 S3 호환 저장소 (B2, Wasabi, MinIO 등)']],c3.kind)}</select>
+  <input id="ba" aria-label="저장소 주소" value="${esc(c3.acc)}"><input id="br" placeholder="리전 (예: ap-northeast-2)" aria-label="리전" value="${esc(c3.region)}"><input id="bb" placeholder="버킷 이름" aria-label="버킷 이름" value="${esc(c3.bucket)}"><input id="bi1" autocomplete="off" placeholder="액세스 키 ID" aria-label="액세스 키 ID" value="${esc(c3.key)}"><input id="bs" type="password" autocomplete="off" placeholder="비밀 액세스 키" aria-label="비밀 액세스 키" value="${esc(c3.secret)}"><input id="bp" placeholder="공개 주소 (선택, 예: https://pub-xxxx.r2.dev)" aria-label="공개 주소" value="${esc(c3.pub)}">
+  <p>공개 주소를 넣으면 아무도 접속해 있지 않아도 참여자가 마지막 백업을 받아요. 버킷의 CORS 정책에 아래 내용을 넣어야 브라우저에서 올릴 수 있어요.</p><button id="bc">CORS 설정 복사</button><p>키는 이 기기에만 저장돼요. 이 버킷만 읽고 쓸 수 있는 키를 따로 만들어 쓰세요.</p></details>
+  <label><input type="checkbox" id="bo"${c3.auto?' checked':''}> 이 기기가 켜져 있을 때 하루 한 번 자동 백업</label><button class="go" id="b3">지금 백업</button> <button id="b4">마지막 백업 가져오기</button></div>
   <p><small>Nostr와 IPFS에 한 번 올라간 자료는 완전히 지울 수 없어요. 차단된 사람도 링크를 알면 읽을 수는 있어요.</small></p>`,true);
   const again=()=>$('dlg').open&&linkDialog();
   const relays=()=>okRelays($('nr').value.split(/\s+/).filter(Boolean));
@@ -1413,6 +1557,24 @@ function linkDialog(){
   };
   $('sc').onclick=setS;
   $('so').onchange=async e=>{if(e.target.checked)return setS();await act('link','supabase',false,mods['link supabase']?.w||'');startLinks();toast('Supabase를 껐어요');again()};
+  $('fr').onclick=()=>copy(FIRE_RULES);
+  const setF=async()=>{
+    const u=fireUrl($('fu').value.trim()), no=m=>{$('fo').checked=!!f;$('fd').open=true;toast(m)};
+    if(!u)return no('firebaseio.com 이나 firebasedatabase.app 으로 끝나는 https 주소를 넣어 주세요');
+    try{await fireFetch(u,await slotOf('room')+'.json?shallow=true')}catch(e){return no(e.message)}
+    await act('link','firebase',true,u);startLinks();toast('Firebase를 연결했어요');again();
+  };
+  $('fc').onclick=setF;
+  $('fo').onchange=async e=>{if(e.target.checked)return setF();await act('link','firebase',false,mods['link firebase']?.w||'');startLinks();toast('Firebase를 껐어요');again()};
+  const kind3=()=>{const k=$('bk3').value;$('ba').hidden=k==='s3';$('br').hidden=k==='r2';$('ba').placeholder=k==='r2'?'Cloudflare 계정 ID 또는 S3 API 주소':'https://s3.example.com'};kind3();
+  const keep3=()=>store('pz-s3:'+room,JSON.stringify({kind:$('bk3').value,acc:$('ba').value.trim(),region:$('br').value.trim(),bucket:$('bb').value.trim(),key:$('bi1').value.trim(),secret:$('bs').value.trim(),pub:$('bp').value.trim(),auto:$('bo').checked}));
+  for(const x of ['bk3','ba','br','bb','bi1','bs','bp','bo'])$(x).onchange=()=>{kind3();keep3()};
+  $('bc').onclick=()=>copy(corsRule());
+  $('b3').onclick=async()=>{
+    keep3();$('b3').disabled=true;$('b3').textContent='올리는 중';
+    try{await s3Backup();toast('버킷에 백업했어요');again()}catch(e){toast(e.message);if($('b3')){$('b3').disabled=false;$('b3').textContent='지금 백업'}}
+  };
+  $('b4').onclick=async()=>{keep3();try{await restore(await(await s3Call(s3Set(),'GET',await s3Path('latest'))).text())}catch(e){toast(e.message)}};
   const kind=()=>{$('it').hidden=$('ik').value!=='pinata';$('iu').hidden=!$('it').hidden};kind();
   const keep=()=>store('pz-ipfs:'+room,JSON.stringify({kind:$('ik').value,token:$('it').value.trim(),url:$('iu').value.trim(),auto:$('ia').checked}));
   $('ik').onchange=()=>{kind();keep()};$('it').onchange=$('iu').onchange=$('ia').onchange=keep;
@@ -1448,7 +1610,7 @@ async function saveAll(c,pub,desc){
   if(pub&&!was&&!confirm('이 위키를 누구나 찾아 읽을 수 있게 공개할까요? 나중에 내려도 이미 들어온 사람은 계속 볼 수 있어요.'))pub=false;
   if(!await saveCfg(c))return;
   if(pub!==was||pub&&desc!==old)await act('public','wiki',pub,desc);
-  if(pub&&!was&&!linkMod('nostr')&&!linkMod('supabase')&&confirm('지금은 누군가 접속해 있어야 방문자가 글을 받을 수 있어요. 언제나 볼 수 있게 Nostr도 켤까요?')){await act('link','nostr',true,JSON.stringify(RELAYS));startLinks()}
+  if(pub&&!was&&!alwaysOn()&&confirm('지금은 누군가 접속해 있어야 방문자가 글을 받을 수 있어요. 언제나 볼 수 있게 Nostr도 켤까요?')){await act('link','nostr',true,JSON.stringify(RELAYS));startLinks()}
   if(pub||was){if(await publishCard(true))toast(pub?'위키 탐색에 공개했어요':'위키 탐색에서 내렸어요')}
 }
 async function readCard(e){
