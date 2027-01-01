@@ -3,199 +3,662 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 문서 JS가 문서 칸을 다른 사이트로 바꾸지 못하게 한다 -->
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self' file:">
 <title>포자위키</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍄</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fffdf3;--card:#fff;--ink:#2b2614;--mute:#837a58;--line:#f0e6b8;--y:#ffd21f;--soft:#fff3b0;color-scheme:light}
-:root[data-theme=dark]{--bg:#17150d;--card:#211e12;--ink:#fbf6dd;--mute:#aaa17c;--line:#3b351d;--y:#ffd83d;--soft:#453b10;color-scheme:dark}
+:root{--bg:#fffdf3;--card:#fff;--ink:#2b2614;--mute:#756c4b;--line:#f0e6b8;--y:#ffd21f;--soft:#fff3b0;--add:#dff5d8;--sub:#ffe1dc;color-scheme:light}
+:root[data-theme=dark]{--bg:#17150d;--card:#211e12;--ink:#fbf6dd;--mute:#aaa17c;--line:#3b351d;--y:#ffd83d;--soft:#453b10;--add:#23401f;--sub:#54251f;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 body{font:15px/1.7 'IBM Plex Sans KR',sans-serif;background:var(--bg);color:var(--ink)}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 15px}
 button:hover{border-color:var(--y);background:var(--soft)}
+[hidden]{display:none!important}
 .go{background:var(--y);border-color:var(--y);color:var(--on,#2b2614);font-weight:600}
 .go:hover{background:var(--y);filter:brightness(1.06)}
 :focus-visible{outline:3px solid var(--y);outline-offset:2px}
 header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 20px;background:var(--y);color:var(--on,#2b2614)}
-header h1{font:28px Jua,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}.row{display:flex;gap:6px}.row button{flex:1;padding:6px}input[type=color]{height:42px;padding:4px}
-header button{background:#fff;color:#2b2614;border:0}
-#net{margin-left:auto;font-weight:600;font-size:13px}
+header :focus-visible{outline-color:var(--on,#2b2614)}
+header h1{font:28px Jua,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;cursor:pointer}
+select{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0;width:100%}
+.row{display:flex;gap:6px}.row button{flex:1;padding:6px;white-space:nowrap;font-size:14px}
+input[type=color]{height:42px;padding:4px}input[type=checkbox]{width:auto;margin-right:5px}
+header button{background:#fff;color:#2b2614;border:0;white-space:nowrap;flex:none}
+header button:hover{background:#fff;filter:brightness(.95)}
+header #net{margin-left:auto;font-weight:600;font-size:13px;background:none;color:inherit;padding:6px}
 #menu{display:none}
-.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 62px)}
-aside{border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 62px)}
+aside{border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--bg);position:sticky;top:62px;height:calc(100vh - 62px)}
 input,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-#list{list-style:none;padding:0;flex:1;overflow:auto}
-#list button{width:100%;text-align:left;border:0;background:none;border-radius:10px}
+#list{list-style:none;padding:0;flex:1;overflow:auto;min-height:80px}
+#list button{width:100%;text-align:left;border:0;background:none;border-radius:10px;overflow-wrap:anywhere}
+#list button:hover{background:var(--soft)}
 #list button.on{background:var(--soft);font-weight:600}
+#list small{display:block;color:var(--mute);font-weight:400;font-size:12.5px;line-height:1.5}
+#list mark{background:var(--y);color:var(--on,#2b2614);border-radius:3px}
+#list .empty{padding:8px 15px;color:var(--mute)}
 main{padding:28px clamp(16px,5vw,64px);max-width:1100px;width:100%}
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 h2{font:38px/1.25 Jua,sans-serif;margin-right:auto;overflow-wrap:anywhere}
+h3{font:22px/1.3 Jua,sans-serif}
 #meta{color:var(--mute);font-size:13px;margin-bottom:16px}
+#meta a,#dlg a{color:inherit}
+#own{text-align:left;border-radius:12px;font-size:13px;line-height:1.5;padding:8px 12px;background:var(--soft)}
+#jsbar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px;border:1px dashed var(--y);border-radius:12px;padding:5px 14px;margin-bottom:12px}#jsbar button{padding:2px 12px}
+.pickone{border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}.pickone:has(:checked){border-color:var(--y);background:var(--soft)}.pickone small{display:block;color:var(--mute)}input[type=radio]{width:auto}
+.man{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.man>span{margin-right:auto;overflow-wrap:anywhere}.man select{width:auto;padding:4px 8px}.man label{font-size:13px}.man small,.log small{color:var(--mute)}.log{padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+#live{font-size:13px;font-weight:600;background:var(--soft);border-radius:12px;padding:6px 14px;margin-bottom:12px}
 .sheet{background:var(--card);border:1px solid var(--line);border-top:8px solid var(--y);border-radius:6px 6px 24px 24px;padding:24px}
-#banner{width:100%;height:clamp(110px,24vw,230px);object-fit:cover;border-radius:20px;margin-bottom:16px;display:block}#banner[hidden]{display:none}
+#banner{width:100%;height:clamp(110px,24vw,230px);object-fit:cover;border-radius:20px;margin-bottom:16px;display:block}
 .picks{display:flex;flex-wrap:wrap;gap:4px}.picks button{padding:4px 9px}
-iframe{width:100%;border:0;display:block;min-height:200px}
-#editor{display:none;gap:14px;grid-template-columns:1fr 1fr}
-#editor textarea{height:60vh;resize:vertical;font:13px/1.7 monospace}
-#tools{display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.editing #editor{display:grid}.editing #tools{display:flex}.editing #view,.editing .read{display:none}
+iframe{width:100%;border:0;display:block;min-height:60px}
+#toc{border:1px solid var(--line);border-radius:12px;padding:8px 16px;margin-bottom:18px;width:fit-content;max-width:100%}
+#toc summary{cursor:pointer;font-weight:600}
+#toc ol{list-style:none;padding:0 0 4px}
+#toc a{color:inherit;text-decoration:none}#toc a:hover{text-decoration:underline}
+#extra{margin-top:18px;display:grid;gap:14px}
+#extra h3{font-size:18px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:3px 13px;font-size:14px}
+.more{position:relative}
+#moreBox{position:absolute;right:0;top:calc(100% + 6px);z-index:4;background:var(--card);border:2px solid var(--y);border-radius:16px;padding:6px;display:grid;width:180px}
+#moreBox button{border:0;text-align:left;border-radius:10px}
+#editor{display:none;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#editor textarea{height:65vh;resize:vertical;font:14px/1.7 ui-monospace,monospace;tab-size:2}
+#prev{max-height:65vh;overflow:auto}
+#tools{display:none;margin-bottom:10px}
+#bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#bar button{padding:4px 11px;border-radius:10px;min-width:36px}
+#count{margin-left:auto;color:var(--mute);font-size:13px}
+#hint{min-height:36px;padding-top:6px}
+.editing #editor{display:grid}.editing #tools{display:block}.editing .read,.editing #view,.editing #extra{display:none}
 body:not(.editing) .write{display:none}
-dialog{margin:auto;width:min(520px,92vw);background:var(--card);color:var(--ink);border:2px solid var(--y);border-radius:20px;padding:22px}
+.drop textarea{border:2px dashed var(--y)}
+dialog{margin:auto;width:min(560px,92vw);max-height:88vh;overflow:auto;background:var(--card);color:var(--ink);border:2px solid var(--y);border-radius:20px;padding:22px}
+dialog.wide{width:min(860px,94vw)}
 dialog::backdrop{background:#0007}
 dialog>*{margin-bottom:10px}
-#toast{position:fixed;bottom:20px;left:50%;translate:-50%;background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:99px;display:none;z-index:9}
+dialog label{display:block}
+.copy{display:flex;gap:6px}.copy input{min-width:0}.copy button{flex:none}
+.ver{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ver span{margin-right:auto}
+.diff{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:12px;padding:8px;max-height:50vh;overflow:auto}
+.diff div{padding:0 6px;min-height:1.6em}.diff .add{background:var(--add)}.diff .sub{background:var(--sub)}.diff .gap{color:var(--mute)}
+#toast{position:fixed;bottom:20px;left:50%;translate:-50%;background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:20px;display:none;z-index:9;max-width:92vw}
 @media(max-width:760px){
-#menu{display:block}header h1{font-size:22px}header{padding:10px;gap:6px}
-.wrap{display:block}aside{display:none;border:0;border-bottom:2px solid var(--y);max-height:60vh}.open aside{display:flex}
-#editor{grid-template-columns:1fr}#editor textarea{height:40vh}}
+#menu{display:block}header h1{font-size:20px;flex:1}header{padding:8px 10px;gap:6px}header button{padding:6px 11px}.lbl{display:none}
+header #net{margin:0;padding:4px}
+.wrap{display:block}aside{display:none;position:static;height:auto;border:0;border-bottom:2px solid var(--y)}.open aside{display:flex}#list{max-height:40vh}
+h2{font-size:30px;flex-basis:100%}main{padding-top:18px}.sheet{padding:16px}
+input,textarea,select,#editor textarea{font-size:16px}
+#editor{grid-template-columns:minmax(0,1fr)}#editor textarea{height:42vh}#prev{max-height:none}}
+@media print{header,aside,.top button,#extra,#live{display:none!important}.wrap{display:block}.sheet{border:0;padding:0}}
 </style>
 </head>
 <body>
 <header>
 <button id="menu" aria-label="문서 목록">☰</button>
-<h1 id="brand">🍄 포자위키</h1>
-<span id="net">연결 준비 중</span>
-<button id="nodeBtn">📡 노드 되기</button>
+<h1 id="brand" title="대문으로">🍄 포자위키</h1>
+<button id="net" title="접속 중인 사람 보기">연결 준비 중</button>
+<button id="nodeBtn" aria-label="노드 되기">📡<span class="lbl"> 노드 되기</span></button>
 <button id="share">공유</button>
 <button id="theme" aria-label="테마 전환">🌙</button>
 </header>
 <div class="wrap">
 <aside>
 <select id="wikis" aria-label="위키 선택"></select>
-<div class="row"><button id="make">새 위키</button><button id="mergeBtn">머지</button><button id="setting">위키 꾸미기</button></div>
-<input id="q" placeholder="제목과 내용 검색">
+<div class="row"><button id="make">새 위키</button><button id="mergeBtn">머지</button><button id="setting">설정</button></div>
+<button id="own"></button>
+<input id="q" type="search" placeholder="제목과 내용 검색" aria-label="제목과 내용 검색" title="단축키: /">
 <button class="go" id="new">새 문서</button>
+<select id="mode" aria-label="목록 종류">
+<option value="recent">최근 수정순</option>
+<option value="name">가나다순</option>
+<option value="wanted">아직 없는 문서</option>
+<option value="files">올린 그림</option>
+<option value="trash">휴지통</option>
+</select>
 <ul id="list"></ul>
-<input id="nick" placeholder="내 닉네임" maxlength="20">
+<input id="nick" placeholder="내 닉네임" aria-label="내 닉네임" maxlength="20">
 </aside>
 <main>
 <img id="banner" alt="" hidden>
 <div class="top">
 <h2 id="title"></h2>
-<button class="read" id="deco">꾸미기</button>
+<div class="more read"><button id="more" aria-expanded="false" aria-controls="moreBox">더보기</button>
+<div id="moreBox" hidden>
+<button id="deco">꾸미기</button>
+<button id="rename">이름 바꾸기</button>
+<button id="link">문서 링크 복사</button>
+<button id="saveMd">원문 내려받기</button>
+<button id="print">인쇄</button>
+<button id="del">삭제</button>
+<button id="lock">문서 보호</button>
+<button id="ban">작성자 차단</button>
+</div></div>
 <button class="read" id="hist">기록</button>
-<button class="read" id="del">삭제</button>
 <button class="read go" id="edit">편집</button>
 <button class="write" id="cancel">취소</button>
-<button class="write go" id="save">저장</button>
+<button class="write go" id="save" title="Ctrl+S">저장</button>
 </div>
 <p id="meta"></p>
-<div id="tools"></div>
-<div class="sheet" id="view"></div>
+<p id="jsbar" role="status" hidden></p>
+<p id="live" role="status" hidden></p>
+<div id="tools"><div id="bar"></div><div id="hint" class="chips"></div></div>
+<div class="sheet" id="view"><details id="toc" open hidden><summary>목차</summary><ol></ol></details><div id="doc"></div></div>
+<div id="extra"></div>
 <div id="editor"><textarea id="src" maxlength="60000" aria-label="문서 원문"></textarea><div class="sheet" id="prev"></div></div>
 </main>
 </div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/webtorrent@1.9.7/webtorrent.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const TRACKERS=['wss://tracker.openwebtorrent.com','wss://tracker.webtorrent.dev','wss://tracker.btorrent.xyz'];
-const room=decodeURIComponent(location.hash.slice(1))||'main';
-const KEY='pozawiki:'+room, HOME='대문';
+const LIBS=['https://cdn.jsdelivr.net/npm/webtorrent@1.9.7/webtorrent.min.js','https://unpkg.com/webtorrent@1.9.7/webtorrent.min.js'];
+const HOME='대문', FILE='파일:', CAT='분류:', HMAX=30, NODE=window.name==='pz-node';
+
+/* ───────── 주소: #위키ID&p=문서제목 ───────── */
+const undo=s=>{try{return decodeURIComponent(s)}catch{return s}};
+function parseHash(h=location.hash){
+  const [r,p]=h.replace(/^#/,'').split('&p=');
+  return {room:undo(r)||'main',page:(p?undo(p):'').trim().slice(0,80)||HOME};
+}
+const hashOf=(r,p)=>'#'+(r==='main'&&p===HOME?'':encodeURIComponent(r))+(p===HOME?'':'&p='+encodeURIComponent(p));
+const urlOf=(r,p=HOME)=>location.href.split('#')[0]+(hashOf(r,p)==='#'?'':hashOf(r,p));
+const {room,page:firstPage}=parseHash();
+const KEY='pozawiki:'+room, OWNED=/^o-[0-9a-f]{32}$/.test(room); // o- 로 시작하면 주인 있는 위키
+
+/* ───────── 저장소: 문서는 IndexedDB, 설정은 localStorage ───────── */
 const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
-const store=(k,v)=>{try{localStorage.setItem(k,v)}catch{toast('저장 공간이 부족해요')}};
-let pages={};try{pages=JSON.parse(load(KEY))||{}}catch{}
-let cur=HOME, base=0, client;
-const peers=new Set();
+const parse=(k,d)=>{try{return JSON.parse(load(k))||d}catch{return d}};
+const moved=new Set(); // IndexedDB로 옮긴 것이 확인된 예전 저장본
+function store(k,v){
+  try{localStorage.setItem(k,v);return true}catch{}
+  try{moved.forEach(o=>localStorage.removeItem(o));moved.clear();localStorage.setItem(k,v);return true}catch{toast('저장 공간이 부족해요');return false}
+}
+let db=null;
+const openDB=()=>new Promise(ok=>{
+  try{
+    const r=indexedDB.open('pozawiki',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('pages');
+    r.onsuccess=()=>ok(r.result);r.onerror=r.onblocked=()=>ok(null);
+  }catch{ok(null)}
+});
+const signer=p=>p.sig?p.su||OWNER:''; // 서명한 사람. su 가 없는 서명은 이전 버전의 주인 서명
+const jsEff=p=>!!p.sig&&!!p.js&&jsRight(signer(p)), rk=p=>!OWNED?0:jsEff(p)?2:isStaff(signer(p))?1:0;
+const cmp=(a,b)=>(OWNED?allowed(a)-allowed(b):0)||a.t-b.t||(a.by+a.body>b.by+b.body?1:a.by+a.body<b.by+b.body?-1:0);
+function put(r,id,p){
+  if(!db){store('pozawiki:'+r,JSON.stringify(pages));return Promise.resolve()}
+  return new Promise(ok=>{
+    const tx=db.transaction('pages','readwrite'), s=tx.objectStore('pages'), g=s.get([r,id]);
+    g.onsuccess=()=>{if(!g.result||cmp(p,g.result)>=0)s.put(p,[r,id])}; // 다른 탭이 쓴 최신본은 덮지 않는다
+    tx.oncomplete=()=>ok(true);
+    tx.onabort=tx.onerror=()=>{toast('문서를 기기에 저장하지 못했어요. 저장 공간을 확인해 주세요');ok(false)};
+  });
+}
+async function readRoom(r){
+  const out={};
+  if(db)await new Promise(ok=>{
+    const c=db.transaction('pages').objectStore('pages').openCursor(IDBKeyRange.bound([r],[r,[]]));
+    c.onsuccess=()=>{const x=c.result;if(!x)return ok();out[x.key[1]]=x.value;x.continue()};c.onerror=()=>ok();
+  });
+  const jobs=[];
+  for(const [id,p] of Object.entries(parse('pozawiki:'+r,{})))
+    if(p&&p.t>0&&(!Object.hasOwn(out,id)||cmp(p,out[id])>0)){out[id]=p;if(db)jobs.push(put(r,id,p))}
+  if(db&&(await Promise.all(jobs)).every(Boolean))moved.add('pozawiki:'+r);
+  return out;
+}
+
+/* ───────── 상태 ───────── */
+let pages={}, cur=firstPage, cameFrom='', client;
+let base=0, baseBody='';
+const peers=new Set(), who=new Map();
 const idOf=t=>t.trim().toLowerCase();
 const get=id=>Object.hasOwn(pages,id)?pages[id]:null;
-if(!get(HOME))pages[HOME]={title:HOME,t:0,by:'포자',body:`# 포자위키에 오신 걸 환영해요
+const alive=t=>{const p=get(idOf(t));return p&&!p.del?p:null};
+const editing=()=>document.body.classList.contains('editing');
+const nick=()=>$('nick').value.trim().slice(0,20);
+const when=t=>new Date(t).toLocaleString('ko',{dateStyle:'medium',timeStyle:'short'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-서버 없이 **브라우저끼리** 문서를 주고받는 위키예요. [[문법 안내]]를 눌러 보세요.`};
-if(!get('문법 안내'))pages['문법 안내']={title:'문법 안내',t:0,by:'포자',body:`## 기본 문법
+const DEFAULTS={
+[HOME]:`# 포자위키에 오신 걸 환영해요
 
-**굵게**, *기울임*, \`코드\`, [[대문]], [외부 링크](https://webtorrent.io)
+서버 없이 **브라우저끼리** 문서를 주고받는 위키예요. [[문법 안내]]를 눌러 보세요.`,
+'문법 안내':`## 글자와 링크
+
+**굵게**, *기울임*, ~~취소선~~, \`코드\`, [외부 링크](https://webtorrent.io)
+
+| 이렇게 쓰면 | 이렇게 돼요 |
+|---|---|
+| \`[[대문]]\` | [[대문]] |
+| \`[[대문|첫 화면]]\` | [[대문|첫 화면]] |
+| \`[[분류:도움말]]\` | 문서 아래에 분류가 붙어요 |
+| \`![[파일:이름.jpg|300]]\` | 올린 그림을 폭 300으로 보여줘요 |
+
+## 목록과 표
 
 - 목록 하나
-- 목록 둘
+  - 두 칸 들여 쓰면 안쪽 목록
+- [x] 끝낸 일
+- [ ] 남은 일
+
+1. 순서 있는 목록
+2. 표는 \`|\` 로 칸을 나눠요
+
+> 인용문은 \`>\` 로 시작해요
+
+## 그림 올리기
+
+편집 화면에 그림을 끌어다 놓거나 붙여 넣으면 자동으로 줄여서 올려요.
+
+## 넘겨주기
+
+첫 줄에 \`#넘겨주기 [[대문]]\` 이라고 쓰면 그 문서로 바로 이동해요. 이름을 바꾸면 자동으로 만들어져요.
 
 ## HTML + CSS
 
 <style>.spore{background:#ffd21f;color:#2b2614;padding:18px;border-radius:40px 40px 8px 8px;text-align:center}</style>
 
-<div class="spore">HTML과 CSS를 그대로 쓸 수 있어요</div>`};
+<div class="spore">HTML과 CSS를 그대로 쓸 수 있어요</div>
 
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function md(src){
-  const keep=[], hold=h=>`\n\n\u0001${keep.push(h)-1}\u0001\n\n`;
-  src=src.replace(/\u0001/g,'').replace(/```[^\n]*\n([\s\S]*?)```/g,(_,c)=>hold('<pre><code>'+esc(c)+'</code></pre>'))
-    .replace(/<(style|pre)[\s\S]*?<\/\1>/gi,m=>hold(m));
-  const inline=s=>s.replace(/`([^`]+)`/g,(_,c)=>'<code>'+esc(c)+'</code>')
-    .replace(/\[\[([^\]]+)\]\]/g,(_,t)=>`<a href="#" data-p="${esc(t)}" class="${get(idOf(t))&&!get(idOf(t)).del?'':'none'}">${esc(t)}</a>`)
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,(_,t,u)=>`<a href="${esc(u)}">${t}</a>`)
-    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<i>$1</i>');
-  return src.split(/\n\s*\n/).map(b=>{
-    b=b.trim();let m;
-    if(!b)return'';
-    if(m=b.match(/^\u0001(\d+)\u0001$/))return keep[m[1]];
-    if(b[0]==='<')return b;
-    return b.split('\n').map(l=>{
-      if(m=l.match(/^(#{1,4}) (.*)/))return`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;
-      if(m=l.match(/^[-*] (.*)/))return`<li>${inline(m[1])}</li>`;
-      if(m=l.match(/^> (.*)/))return`<blockquote>${inline(m[1])}</blockquote>`;
-      return`<p>${inline(l)}</p>`;
-    }).join('').replace(/(<li>.*?<\/li>)+/g,'<ul>$&</ul>');
-  }).join('\n');
+## JS
+
+주인 있는 위키에서 주인이 허용하면 \`<script>\` 와 \`onclick\` 을 쓸 수 있어요. 위키와 분리된 공간에서 실행돼서 브라우저 저장소는 쓸 수 없어요.
+
+## 단축키
+
+\`Ctrl+S\` 저장, \`Ctrl+B\` 굵게, \`Ctrl+I\` 기울임, \`/\` 검색, \`E\` 편집
+
+[[분류:도움말]]`};
+
+/* ───────── 문법 ───────── */
+const imgOf=t=>alive(t)?.body.match(/src="(data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+)"/)?.[1]||'';
+const redirectOf=b=>b.match(/^\s*#(?:넘겨주기|redirect)\s+\[\[([^\]|]+)\]\]/i)?.[1].trim()||'';
+const linkCache=new WeakMap();
+function linksOf(p){
+  let r=linkCache.get(p);
+  if(!r){
+    r={to:new Map(),cat:new Map()};
+    for(const m of p.body.replace(/```[\s\S]*?```|`[^`\n]*`/g,'').matchAll(/\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g)){
+      let t=m[1].trim();if(!t||t.length>80)continue;
+      if(t.startsWith(CAT)&&t.length>CAT.length)r.cat.set(idOf(t),t);
+      else{if(t[0]===':')t=t.slice(1).trim();if(t)r.to.set(idOf(t),t)}
+    }
+    linkCache.set(p,r);
+  }
+  return r;
 }
-// 문서는 스크립트가 차단된 iframe 안에서만 렌더링 (남이 보낸 HTML 보호)
-function render(box,body){
+function md(src){
+  const keep=[], hold=h=>`\u0001${keep.push(h)-1}\u0001`, alone=h=>`\n\n${hold(h)}\n\n`;
+  src=src.replace(/\r|\u0001/g,'')
+    .replace(/(^|\n)```[^\n]*\n([\s\S]*?)```/g,(_,a,c)=>a+alone('<pre><code>'+esc(c)+'</code></pre>'))
+    .replace(/`[^`\n]+`|<(style|pre|script)\b[\s\S]*?<\/\1>/gi,m=>m[0]==='`'?m:alone(m));
+  const inline=s=>s
+    .replace(/`([^`]+)`/g,(_,c)=>hold('<code>'+esc(c)+'</code>'))
+    .replace(/!\[\[([^\]|]+)(?:\|(\d{1,4}))?\]\]/g,(_,t,w)=>{
+      const u=imgOf(t);t=t.trim();
+      return hold(u?`<img src="${u}" alt="${esc(t.replace(FILE,''))}"${w?` width="${w}"`:''}>`:`<a href="#" data-p="${esc(t)}" class="none">${esc(t)}</a>`);
+    })
+    .replace(/!\[([^\]]*)\]\(((?:https:|data:image\/)[^)\s]+)\)/g,(_,t,u)=>hold(`<img src="${esc(u)}" alt="${esc(t)}">`))
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g,(_,t,l)=>{
+      t=t.trim();
+      if(t.startsWith(CAT)&&t.length>CAT.length)return'';
+      if(t[0]===':')t=t.slice(1).trim();
+      const ok=alive(t)||t.startsWith(CAT);
+      return hold(`<a href="#" data-p="${esc(t)}" class="${ok?'':'none'}">${esc(l||t)}</a>`);
+    })
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,(_,t,u)=>hold(`<a href="${esc(u)}">`)+t+hold('</a>'))
+    .replace(/<\/?[a-z][^>]*>/gi,m=>hold(m))
+    .replace(/https?:\/\/[^\s<>"'\u0001)]+/g,u=>hold(`<a href="${esc(u)}">${esc(u)}</a>`))
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\s](?:[^*\n]*[^*\s])?)\*/g,'<i>$1</i>')
+    .replace(/~~(.+?)~~/g,'<s>$1</s>');
+  const LI=/^(\s*)([-*]|\d+[.)]) (.*)/, RULE=/^\s*(-{3,}|\*{3,}|_{3,})\s*$/, SEP=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  const cells=l=>inline(l).trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+  function listing(rows){
+    let out='',i=0;
+    while(i<rows.length){
+      const {ind,num}=rows[i], tag=num===null?'ul':'ol';
+      out+=tag==='ol'&&num!==1?`<ol start="${num}">`:`<${tag}>`;
+      while(i<rows.length&&rows[i].ind<=ind&&(rows[i].num===null)===(num===null)){
+        let t=rows[i++].text,k=i;const c=t.match(/^\[([ xX])\] (.*)/);
+        while(k<rows.length&&rows[k].ind>ind)k++;
+        out+=`<li${c?' class="task"':''}>${c?`<input type="checkbox" disabled${c[1]===' '?'':' checked'}> `+inline(c[2]):inline(t)}${k>i?listing(rows.slice(i,k)):''}</li>`;
+        i=k;
+      }
+      out+=`</${tag}>`;
+    }
+    return out;
+  }
+  function block(L){
+    let out='',para=[],m;
+    const flush=()=>{const t=para.map(inline).join('<br>');if(t.trim())out+=`<p>${t}</p>`;para=[]};
+    for(let i=0;i<L.length;i++){
+      const l=L[i];
+      if(m=l.match(/^\s*(#{1,6}) (.*)/)){flush();out+=`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`}
+      else if(RULE.test(l)){flush();out+='<hr>'}
+      else if(LI.test(l)){
+        flush();const rows=[];
+        while(i<L.length&&(m=L[i].match(LI))&&!RULE.test(L[i])){rows.push({ind:m[1].replace(/\t/g,'  ').length,num:/\d/.test(m[2])?parseInt(m[2]):null,text:m[3]});i++}
+        i--;out+=listing(rows);
+      }
+      else if(/^\s*>/.test(l)){
+        flush();const q=[];while(i<L.length&&/^\s*>/.test(L[i]))q.push(L[i++].replace(/^\s*> ?/,''));
+        i--;out+=`<blockquote>${block(q)}</blockquote>`;
+      }
+      else if(l.includes('|')&&i+1<L.length&&L[i+1].includes('-')&&L[i+1].includes('|')&&SEP.test(L[i+1])){
+        flush();const head=cells(l), al=cells(L[i+1]).map(c=>/^:.*:$/.test(c)?'center':/:$/.test(c)?'right':'');
+        const row=(r,t)=>'<tr>'+head.map((_,k)=>`<${t}${al[k]?` style="text-align:${al[k]}"`:''}>${r[k]??''}</${t}>`).join('')+'</tr>';
+        out+='<table><thead>'+row(head,'th')+'</thead><tbody>';i+=2;
+        while(i<L.length&&L[i].includes('|'))out+=row(cells(L[i++]),'td');
+        i--;out+='</tbody></table>';
+      }
+      else para.push(l);
+    }
+    flush();return out;
+  }
+  let html=src.split(/\n[ \t]*\n/).map(b=>{
+    b=b.replace(/^\n+|\s+$/g,'');
+    if(!b.trim())return'';
+    return /^\s*(<[a-z\/!]|\u0001\d+\u0001$)/i.test(b)?b:block(b.split('\n'));
+  }).join('\n');
+  while(/\u0001\d+\u0001/.test(html))html=html.replace(/\u0001(\d+)\u0001/g,(_,n)=>keep[n]);
+  return html;
+}
+// 남이 보낸 HTML 정리. 스크립트 차단은 아래 iframe sandbox와 CSP가 한 번 더 맡는다
+function clean(html,keepJs){
+  const d=new DOMParser().parseFromString(html,'text/html');
+  const js=!!d.querySelector('script')||[...d.querySelectorAll('*')].some(e=>[...e.attributes].some(a=>/^on/i.test(a.name)));
+  d.querySelectorAll('iframe,frame,frameset,object,embed,link,meta,base,noscript,portal'+(keepJs?'':',script,form,template')).forEach(e=>e.tagName==='FORM'?e.replaceWith(...e.childNodes):e.remove());
+  d.querySelectorAll('*').forEach(e=>{for(const a of [...e.attributes])
+    if(!keepJs&&/^on/i.test(a.name)||/^(srcdoc|action|formaction|ping|autofocus)$/i.test(a.name)||/href$|^src$/i.test(a.name)&&/^[\s\u0000-\u0020]*(javascript|vbscript):/i.test(a.value))e.removeAttribute(a.name)});
+  const toc=[...d.querySelectorAll('h1,h2,h3,h4')].filter(h=>h.textContent.trim()).map((h,i)=>{h.dataset.h=i;return{i,lv:+h.tagName[1],text:h.textContent.trim()}});
+  return{js,html:[...d.head.querySelectorAll(keepJs?'style,script':'style')].map(s=>s.outerHTML).join('')+d.body.innerHTML,toc};
+}
+
+const hasJs=body=>clean(md(body)).js;
+
+/* ───────── 문서 화면: 스크립트가 차단된 iframe 안에서만 그린다 ───────── */
+const frame={};
+function docCss(){
   const css=getComputedStyle(document.documentElement), v=n=>css.getPropertyValue(n);
-  const f=document.createElement('iframe');
-  f.sandbox='allow-same-origin';f.title='문서 내용';
-  f.srcdoc=`<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src https: data:"><style>body{margin:0;display:flow-root;font:15px/1.8 sans-serif;color:${v('--ink')};overflow-wrap:anywhere}h1,h2{border-bottom:2px solid ${v('--y')}}a{color:inherit;text-decoration-color:${v('--y')};text-decoration-thickness:3px}a.none{opacity:.55;text-decoration-style:dashed}pre,code,blockquote{background:${v('--soft')};border-radius:6px;padding:2px 6px}pre{padding:12px;overflow:auto}blockquote{margin:8px 0}img,table{max-width:100%}td,th{border:1px solid ${v('--line')};padding:4px 10px}</style>${md(body)}`;
+  return`:root{color-scheme:${document.documentElement.dataset.theme};background:${v('--card')}}body{margin:0;display:flow-root;font:16px/1.8 'IBM Plex Sans KR',sans-serif;color:${v('--ink')};overflow-wrap:anywhere}h1,h2,h3,h4{line-height:1.35;margin:1.3em 0 .5em}h1,h2{border-bottom:2px solid ${v('--y')};padding-bottom:4px}body>:first-child,body>style+*{margin-top:0}p{margin:.7em 0}a{color:inherit;text-decoration-color:${v('--y')};text-decoration-thickness:3px;text-underline-offset:3px}a.none{color:${v('--mute')};text-decoration-style:dashed}pre,code{background:${v('--soft')};border-radius:6px;padding:2px 6px;font-family:ui-monospace,monospace;font-size:.92em}pre{padding:12px;overflow:auto}pre code{padding:0;background:none;font-size:1em}blockquote{margin:12px 0;padding:2px 14px;background:${v('--soft')};border-radius:10px}img{max-width:100%;height:auto;border-radius:8px}ul,ol{padding-left:1.5em;margin:.6em 0}li.task{list-style:none;margin-left:-1.4em}table{border-collapse:collapse;max-width:100%;display:block;overflow:auto;margin:12px 0}td,th{border:1px solid ${v('--line')};padding:5px 12px}th{background:${v('--soft')};text-align:left}hr{border:0;border-top:2px dashed ${v('--line')};margin:20px 0}`;
+}
+function render(box,body){
+  const out=clean(md(body));
+  let s=frame[box.id];
+  if(!s){
+    const f=document.createElement('iframe');
+    s=frame[box.id]={f,ready:false,html:null};
+    f.sandbox='allow-same-origin';f.title='문서 내용';
+    f.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src https: data:"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap"><style id="pz-base"></style><body></body>`;
+    f.onload=()=>{
+      const d=f.contentDocument;if(!d)return;
+      s.fit=()=>{if(f.offsetWidth)f.style.height=d.body.offsetHeight+16+'px'};
+      s.ready=true;s.draw();
+      d.addEventListener('load',s.fit,true);d.addEventListener('toggle',s.fit,true);
+      d.fonts?.addEventListener('loadingdone',s.fit);
+      let w=0;new ResizeObserver(()=>{if(f.offsetWidth!==w){w=f.offsetWidth;s.fit()}}).observe(f);
+      const click=e=>{
+        const a=e.target.closest?.('a,area');if(!a)return;
+        e.preventDefault();
+        const h=a.getAttribute('href')||'';
+        if(a.dataset.p){if(box.id==='doc')open_(a.dataset.p)}
+        else if(/^https?:/i.test(h))window.open(h,'_blank','noopener');
+        else if(h.length>1&&h[0]==='#')scrollTo_(d.getElementById(undo(h.slice(1))));
+      };
+      d.addEventListener('click',click);d.addEventListener('auxclick',click);
+      d.addEventListener('keydown',keys);
+    };
+    s.draw=()=>{
+      const d=f.contentDocument, css=docCss();
+      if(s.css!==css)d.getElementById('pz-base').textContent=s.css=css;
+      if(s.drawn!==s.html)d.body.innerHTML=s.drawn=s.html;
+      s.fit();
+    };
+    box.append(f);
+  }
+  s.html=out.html;if(s.ready)s.draw();
+  return out.toc;
+}
+function scrollTo_(el){
+  if(el)scrollY_(frame.doc.f,el.getBoundingClientRect().top);
+}
+function scrollY_(f,top){
+  const y=f.getBoundingClientRect().top+top+scrollY-document.querySelector('header').offsetHeight-12;
+  window.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+
+/* ───────── JS 문서 ─────────
+   주인이 허용한 위키에서만, allow-same-origin 이 없는 iframe 에서 실행한다.
+   그래서 문서의 JS는 위키 저장소, 주인 열쇠, 바깥 화면에 손댈 수 없다. allow-same-origin 을 절대 함께 넣지 말 것 */
+const jsFrames=new Map();
+function bridge(){
+  const send=m=>parent.postMessage({pzdoc:m},'*');let last=0;
+  const fit=()=>{const h=Math.ceil(document.body.getBoundingClientRect().height);if(h!==last)send({h:last=h})};
+  addEventListener('DOMContentLoaded',()=>{new ResizeObserver(fit).observe(document.body);fit()});
+  addEventListener('click',e=>{
+    const a=e.target.closest?.('a,area');if(!a||e.defaultPrevented)return;
+    e.preventDefault();
+    const h=a.getAttribute('href')||'';
+    if(a.dataset.p)send({page:a.dataset.p});
+    else if(/^https?:/i.test(h))send({url:h});
+    else if(h.length>1&&h[0]==='#'){const t=document.getElementById(decodeURIComponent(h.slice(1)));if(t)send({y:t.getBoundingClientRect().top})}
+  });
+  addEventListener('message',e=>{if(e.source!==parent)return;if(e.data.ping)return send({pong:1});const t=document.querySelector(`[data-h="${+e.data.go}"]`);if(t)send({y:t.getBoundingClientRect().top})});
+}
+function jsFrame(html,on={}){
+  const f=document.createElement('iframe');let loads=0;
+  f.sandbox='allow-scripts';f.title='문서 내용';f.referrerPolicy='no-referrer';
+  f.srcdoc=`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline' 'unsafe-eval' https: blob:;style-src 'unsafe-inline' https:;font-src https: data:;img-src https: data: blob:;media-src https: data: blob:;connect-src https:;worker-src blob:"><style>${docCss()}</style><script>(${bridge})()<\/script><body>${html}</body>`;
+  const left=()=>{if(!jsFrames.has(f)||!f.isConnected)return;jsFrames.delete(f);f.remove();on.left?.()};
   f.onload=()=>{
-    const d=f.contentDocument, fit=()=>f.style.height=d.body.offsetHeight+24+'px';
-    fit();
-    d.addEventListener('click',e=>{
-      const a=e.target.closest('a');if(!a)return;
-      e.preventDefault();
-      if(box.id!=='view')return;
-      if(a.dataset.p)open_(a.dataset.p);
-      else if(/^https?:/.test(a.getAttribute('href')))window.open(a.href,'_blank','noopener');
-    });
-  };
-  box.replaceChildren(f);
+    if(++loads>1)return left();
+    f.contentWindow.postMessage({ping:1},'*');on.wait=setTimeout(left,3000);
+  }; // 문서가 다른 사이트로 빠져나가면 닫는다
+  jsFrames.set(f,on);return f;
+}
+addEventListener('message',e=>{
+  const m=e.data?.pzdoc;if(!m)return;
+  for(const [f,on] of jsFrames){
+    if(!f.isConnected){jsFrames.delete(f);continue}
+    if(f.contentWindow!==e.source)continue;
+    const tapped=navigator.userActivation?.isActive!==false; // 이동은 사람이 눌렀을 때만
+    if(m.pong)clearTimeout(on.wait);
+    else if(Number.isFinite(m.h))f.style.height=Math.min(30000,Math.max(60,m.h))+'px';
+    else if(on.nav&&tapped){
+      if(typeof m.page==='string')open_(m.page);
+      else if(typeof m.url==='string'&&/^https?:/i.test(m.url))window.open(m.url,'_blank','noopener');
+      else if(Number.isFinite(m.y))scrollY_(f,m.y);
+    }
+  }
+});
+const HANG='pz-js-hang', forget=k=>{try{localStorage.removeItem(k)}catch{}};
+let running=null, hung=load(HANG), away='';
+const jsOk=p=>OWNED&&!!meta.sig&&!NODE&&(meta.js==='all'||meta.js==='owner'&&jsEff(p));
+function stopJs(){if(running){clearTimeout(running.timer);jsFrames.delete(running.f);running.f.remove();running=null;forget(HANG)}}
+addEventListener('pagehide',()=>{if(running)forget(HANG)});
+function renderDoc(p){
+  const plainDoc=p?clean(md(p.body)):null, bar=$('jsbar'), key=room+' '+idOf(cur);
+  const say=(t,...b)=>{bar.hidden=false;bar.replaceChildren(t,...b)};
+  bar.hidden=true;
+  const off=load('pz-nojs:'+room);
+  if(p&&plainDoc.js&&jsOk(p)&&!off&&hung!==key&&away!==key){
+    const out=clean(md(p.body),true), sig=key+out.html+docCss();
+    if(running?.sig!==sig){
+      stopJs();
+      store(HANG,key); // 멈춤 감지: 화면이 굳으면 이 표시가 남아 다음에는 실행하지 않는다
+      const f=jsFrame(out.html,{nav:true,left(){stopJs();away=key;show()}});
+      running={sig,f,timer:setTimeout(()=>forget(HANG),3000)};
+      $('doc').append(f);
+    }
+    if(frame.doc)frame.doc.f.hidden=true;
+    say('⚡ JS가 실행되는 문서예요.',btn('이 기기에서 끄기',()=>{store('pz-nojs:'+room,'1');show()}));
+    return out.toc;
+  }
+  stopJs();
+  const toc=render($('doc'),p?p.body:'');frame.doc.f.hidden=false;frame.doc.fit?.();
+  if(!p||!plainDoc.js||NODE)return toc;
+  if(!OWNED)say('이 문서의 JS는 실행되지 않아요. 주인 있는 위키에서만 쓸 수 있어요.');
+  else if(!meta.js||meta.js==='off')say('이 문서의 JS는 실행되지 않아요. 주인이 JS를 꺼 두었어요.',...(priv?[btn('설정 열기',()=>$('setting').click())]:[]));
+  else if(!jsOk(p))say('이 문서의 JS는 아직 허용되지 않았어요.',...(iJs()?[btn('내용 확인하고 허용',()=>approve(cur))]:[]));
+  else if(off)say('이 기기에서 JS를 꺼 두었어요.',btn('켜기',()=>{forget('pz-nojs:'+room);show()}));
+  else say(hung===key?'지난번에 이 문서의 JS가 화면을 멈추게 해서 실행하지 않았어요.':'이 문서가 다른 사이트로 이동하려고 해서 JS를 멈췄어요.',btn('다시 실행',()=>{hung=null;away='';show()}));
+  return toc;
+}
+async function approve(t){
+  const p=alive(t);if(!p||!iJs())return;
+  const code=[...new DOMParser().parseFromString(md(p.body),'text/html').querySelectorAll('*')].flatMap(e=>[...(e.tagName==='SCRIPT'?[e.src||e.textContent.trim()]:[]),...[...e.attributes].filter(a=>/^on/i.test(a.name)).map(a=>`${a.name}="${a.value}"`)]).join('\n\n');
+  dialog(`<h3>이 문서의 JS를 허용할까요?</h3><p>${esc(p.by)} 님이 마지막으로 고쳤어요. 허용하면 이 위키를 보는 모든 사람에게 아래 코드가 실행돼요.</p><div class="diff">${esc(code)}</div><button class="go" id="ok">허용</button>`,true);
+  $('ok').onclick=async()=>{$('dlg').close();if(merge(await signPage({...wireData(p),js:true})))toast('이 버전의 JS를 허용했어요');else toast('그사이 문서가 바뀌었어요. 다시 확인해 주세요')};
+}
+
+/* ───────── 목록과 화면 갱신 ───────── */
+const btn=(text,fn,cls)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;if(cls)b.className=cls;return b};
+const plain=b=>b.replace(/data:[^"')\s]+/g,'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ');
+function snippet(text,q){
+  const i=text.toLowerCase().indexOf(q);if(i<0)return null;
+  const s=document.createElement('small'), a=Math.max(0,i-18), m=document.createElement('mark');
+  m.textContent=text.slice(i,i+q.length);
+  s.append((a?'…':'')+text.slice(a,i),m,text.slice(i+q.length,i+q.length+40));return s;
 }
 function list(){
-  const q=$('q').value.toLowerCase();
-  $('list').replaceChildren(...Object.entries(pages)
-    .filter(([,p])=>!p.del&&(p.title+p.body).toLowerCase().includes(q))
-    .sort((a,b)=>b[1].t-a[1].t)
-    .map(([id,p])=>{
-      const li=document.createElement('li'),b=document.createElement('button');
-      b.textContent=`${p.icon||''} ${p.title}`;b.className=id===idOf(cur)?'on':'';
-      b.onclick=()=>open_(p.title);li.append(b);return li;
-    }));
+  const q=$('q').value.trim().toLowerCase(), mode=$('mode').value, all=Object.values(pages);
+  let rows;
+  if(mode==='wanted'){
+    const need=new Map();
+    all.filter(p=>!p.del).forEach(p=>linksOf(p).to.forEach((t,id)=>{if(!alive(t)&&!id.startsWith(CAT)){const n=need.get(id)||{title:t,n:0};n.n++;need.set(id,n)}}));
+    rows=[...need.values()].filter(r=>r.title.toLowerCase().includes(q)).sort((a,b)=>b.n-a.n).map(r=>({title:r.title,note:`문서 ${r.n}개에서 찾고 있어요`}));
+  }else{
+    rows=all.filter(p=>mode==='trash'?p.del:!p.del&&(q&&mode!=='files'||p.title.startsWith(FILE)===(mode==='files')))
+      .map(p=>{
+        const hit=p.title.toLowerCase().includes(q);
+        const sn=q&&!hit?snippet(plain(p.body),q):null;
+        return hit||sn?{title:p.title,icon:p.icon,t:p.t,hit,sn,note:mode==='trash'?`${p.by} 님이 ${when(p.t)}에 삭제`:''}:null;
+      }).filter(Boolean)
+      .sort((a,b)=>(q?b.hit-a.hit:0)||(mode==='name'?a.title.localeCompare(b.title,'ko'):b.t-a.t));
+  }
+  const total=rows.length;
+  $('list').replaceChildren(...rows.slice(0,300).map(r=>{
+    const li=document.createElement('li'), b=btn(`${r.icon?r.icon+' ':''}${r.title}`,()=>open_(r.title,true),idOf(r.title)===idOf(cur)?'on':'');
+    if(r.sn)b.append(r.sn);
+    if(r.note){const s=document.createElement('small');s.textContent=r.note;b.append(s)}
+    li.append(b);return li;
+  }));
+  if(!total||total>300){
+    const li=document.createElement('li');li.className='empty';
+    li.textContent=total?`외 ${total-300}개. 검색으로 좁혀 보세요.`:q?'찾는 문서가 없어요. Enter를 누르면 새로 만들어요.':{wanted:'끊긴 링크가 없어요.',files:'올린 그림이 없어요.',trash:'휴지통이 비었어요.'}[mode]||'문서가 없어요.';
+    $('list').append(li);
+  }
 }
+const draftKey=(t=cur)=>`pz-draft:${room}:${idOf(t)}`;
+const draftOf=t=>{const d=parse(draftKey(t),null);return d&&typeof d.body==='string'?d:null};
+const chips=(head,titles)=>{
+  const box=document.createElement('section'), h=document.createElement('h3'), c=document.createElement('div');
+  h.textContent=head;c.className='chips';c.append(...titles.map(t=>btn(t.replace(CAT,''),()=>open_(t))));box.append(h,c);return box;
+};
 function show(){
-  const p=get(idOf(cur)), live=p&&!p.del;
-  $('title').textContent=live?`${p.icon||''} ${p.title}`:cur;
+  const p=get(idOf(cur)), live=p&&!p.del, isFile=cur.startsWith(FILE), isCat=cur.startsWith(CAT);
+  $('title').textContent=live?`${p.icon?p.icon+' ':''}${p.title}`:cur;
+  document.title=cur===HOME?meta.name:`${live?p.title:cur} - ${meta.name}`;
   const bn=(live&&p.banner)||meta.banner;
-  $('banner').hidden=!bn;if(bn)$('banner').src=bn;
-  $('meta').textContent=live?(p.t?`${p.by} 님이 ${new Date(p.t).toLocaleString('ko')}에 수정`:'기본 문서'):'아직 없는 문서예요. 편집을 눌러 만들어 주세요.';
-  render($('view'),live?p.body:'');list();
+  $('banner').hidden=!bn;if(bn&&$('banner').src!==bn)$('banner').src=bn;
+  $('meta').textContent=live?(p.t?`${p.by} 님이 ${when(p.t)}에 수정`:'기본 문서'):p?`${p.by} 님이 ${when(p.t)}에 삭제한 문서예요. 기록에서 되돌릴 수 있어요.`:isCat?'이 분류에 속한 문서를 모아 보여줘요.':canEdit(cur)?'아직 없는 문서예요. 만들기를 눌러 시작해 주세요.':'아직 없는 문서예요.';
+  if(cameFrom){
+    const a=document.createElement('a'), from=cameFrom;a.href='#';a.textContent=from;a.onclick=e=>{e.preventDefault();open_(from,true)};
+    $('meta').append(' · ',a,'에서 넘어왔어요');
+  }
+  if(OWNED&&live&&p.t){
+    if(p.au)$('meta').append(` · ${roleTag(p.au)}${code(p.au)}`);
+    if(locked(p.title))$('meta').append(' · 🔒 운영진만 편집');
+    if(meta.sig&&!allowed(p))$('meta').append(' · 운영진이 확인하지 않은 버전이라 다른 사람에게 전달되지 않아요');
+  }
+  const toc=renderDoc(live?p:null);
+  $('view').hidden=!live;
+  $('toc').hidden=toc.length<3;
+  const top=Math.min(...toc.map(t=>t.lv));
+  $('toc').querySelector('ol').replaceChildren(...toc.map(t=>{
+    const li=document.createElement('li'), a=document.createElement('a');
+    li.style.paddingLeft=(t.lv-top)*16+'px';a.href='#';a.textContent=t.text;
+    a.onclick=e=>{e.preventDefault();running?running.f.contentWindow.postMessage({go:t.i},'*'):scrollTo_(frame.doc.f.contentDocument.querySelector(`[data-h="${t.i}"]`))};
+    li.append(a);return li;
+  }));
+  const id=idOf(cur), others=Object.values(pages).filter(o=>!o.del), ex=[];
+  if(live&&linksOf(p).cat.size)ex.push(chips('분류',[...linksOf(p).cat.values()]));
+  if(isCat){
+    const mem=others.filter(o=>linksOf(o).cat.has(id)).map(o=>o.title).sort((a,b)=>a.localeCompare(b,'ko'));
+    ex.push(chips(`이 분류의 문서 ${mem.length}개`,mem));
+  }
+  const back=others.filter(o=>idOf(o.title)!==id&&linksOf(o).to.has(id)).map(o=>o.title);
+  if(back.length)ex.push(chips('이 문서를 가리키는 문서',back));
+  $('extra').replaceChildren(...ex);
+  const can=canEdit(cur);$('new').hidden=!canEdit();
+  const boss=iStaff();$('lock').hidden=$('ban').hidden=!boss;$('lock').textContent=locked(cur)?'보호 풀기':'문서 보호';
+  if(boss&&(!p?.au||isStaff(p.au)))$('ban').hidden=true;
+  $('deco').hidden=!can;
+  $('edit').hidden=isFile||!can;$('edit').textContent=draftOf()?'이어서 편집':live?'편집':'만들기';
+  $('hist').hidden=!p;$('more').parentNode.hidden=!live;
+  $('del').hidden=!can||cur===HOME;$('rename').hidden=!can||isFile||idOf(cur)===HOME;$('saveMd').hidden=isFile;
+  list();presence();
 }
-function open_(t){
-  if(document.body.classList.contains('editing')&&!confirm('편집 중인 내용을 버릴까요?'))return;
-  cur=t.trim().slice(0,80);document.body.classList.remove('editing','open');show();
+// 문서가 한꺼번에 들어와도 화면은 한 번만 다시 그린다
+let dirty=0;
+const refresh=()=>{clearTimeout(dirty);dirty=setTimeout(()=>editing()?list():show(),60)};
+
+function open_(t,direct){
+  t=t.trim().slice(0,80);if(!t)return;
+  if(editing()){
+    if(changed()&&!saveDraft()&&!confirm('임시 저장을 할 수 없어요. 편집 중인 내용을 버릴까요?'))return setHash();
+    if(changed())toast('쓰던 내용은 임시 저장했어요');
+    leaveEdit();
+  }
+  cameFrom='';
+  const p=alive(t), to=!direct&&p?redirectOf(p.body):'';
+  if(to&&alive(to)){cameFrom=p.title;t=to}
+  cur=alive(t)?.title||t;
+  document.body.classList.remove('open');setHash();show();window.scrollTo(0,0);tell();
 }
+const setHash=()=>{const h=hashOf(room,cur);if((location.hash||'#')!==h)location.hash=h};
+onhashchange=()=>{
+  const n=parseHash();
+  if(n.room!==room)location.reload();
+  else if(idOf(n.page)!==idOf(cur))open_(n.page,true);
+};
+
+/* ───────── 그림 ───────── */
 const okIcon=v=>typeof v==='string'&&v.length<=16?v:'';
 const okImg=v=>typeof v==='string'&&v.length<=50000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
-async function shrink(file){
+async function shrink(file,limit=50000){
   const img=await createImageBitmap(file), c=document.createElement('canvas');
   for(let w=Math.min(1200,img.width);w>40;w=Math.round(w*.8)){
     c.width=w;c.height=Math.max(1,Math.round(img.height*w/img.width));
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    const url=c.toDataURL('image/jpeg',.72);
-    if(url.length<=50000)return url;
+    for(const q of [.78,.6]){const url=c.toDataURL('image/jpeg',q);if(url.length<=limit)return url}
   }
   throw Error('too big');
 }
+const asUrl=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+// 그림은 '파일:이름' 문서로 저장해서 예전 버전 포자위키에서도 보인다
+async function upload(files){
+  for(const f of files){
+    if(!f.type.startsWith('image/'))continue;
+    try{
+      await createImageBitmap(f);
+      const small=f.size<42000&&/^image\/(jpeg|png|webp|gif)$/.test(f.type), url=small?await asUrl(f):await shrink(f,58000);
+      const ext=url.match(/^data:image\/(\w+)/)[1].replace('jpeg','jpg');
+      const stem=(f.name||'그림').replace(/\.[^.]*$/,'').replace(/[\[\]|#<>"]/g,' ').trim().slice(0,50)||'그림';
+      let name=`${stem}.${ext}`,n=2;while(alive(FILE+name))name=`${stem}-${n++}.${ext}`;
+      if(!await write(FILE+name,{body:`<img src="${url}" alt="${esc(stem)}">`}))throw 0;
+      insert(`![[${FILE}${name}]]`);
+      toast(small?'그림을 올렸어요':'그림을 줄여서 올렸어요');
+    }catch{toast(`${f.name||'이 그림'}은 올릴 수 없어요`)}
+  }
+}
 function decoDialog(head,now,extra,done){
   const emojis=['🍄','🌼','⭐','📚','🎮','🎨','🐱','🚀','💡','🔥','🎵','🌙'];
-  dialog(`<h3>${head}</h3>${extra}<p class="picks">${emojis.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</p><input id="ic" maxlength="16" placeholder="이모티콘 직접 입력" value="${esc(now.icon||'')}"><label>배너 이미지<input id="bn" type="file" accept="image/*"></label><label><input id="nb" type="checkbox" style="width:auto"> 배너 지우기</label><br><button class="go" id="ok">적용</button>`);
+  dialog(`<h3>${head}</h3>${extra}<p class="picks">${emojis.map(e=>`<button data-e="${e}">${e}</button>`).join('')}</p><input id="ic" maxlength="16" placeholder="이모티콘 직접 입력" aria-label="이모티콘" value="${esc(now.icon||'')}"><label>배너 이미지<input id="bn" type="file" accept="image/*"></label><label><input id="nb" type="checkbox"> 배너 지우기</label><button class="go" id="ok">적용</button>`);
   $('dlg').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>$('ic').value=b.dataset.e);
   $('ok').onclick=async()=>{
     let banner=now.banner||'';
@@ -204,157 +667,717 @@ function decoDialog(head,now,extra,done){
     done($('ic').value.trim(),banner);$('dlg').close();
   };
 }
+
+/* ───────── 합치기: 늦게 고친 쪽이 이기고, 진 쪽은 기록에 남긴다 ───────── */
+const bc='BroadcastChannel'in window?new BroadcastChannel(KEY):null; // 같은 위키를 연 다른 탭
 function merge(p,from){
-  if(!p||typeof p.title!=='string'||typeof p.body!=='string'||typeof p.by!=='string'||!Number.isFinite(p.t))return;
+  if(!p||typeof p.title!=='string'||typeof p.body!=='string'||typeof p.by!=='string'||!Number.isFinite(p.t)||p.t<=0)return;
   if(p.title.length>80||p.body.length>60000||p.by.length>20||p.t>Date.now()+3e5)return;
   const id=idOf(p.title), old=get(id);
-  if(!id||id==='__proto__'||old&&(old.t>p.t||old.t===p.t&&old.by+old.body>=p.by+p.body))return;
-  const h=old?[{t:old.t,by:old.by,body:old.body},...(old.h||[])].slice(0,10):[];
-  pages[id]={title:p.title,body:p.body,icon:okIcon(p.icon),banner:okImg(p.banner),by:p.by,t:p.t,del:!!p.del,h};
-  store(KEY,JSON.stringify(pages));
-  peers.forEach(w=>w!==from&&send(w,{page:wireData(pages[id])}));
-  if(!document.body.classList.contains('editing'))show();else list();
+  if(!id||id==='__proto__')return;
+  const ver=({t,by,body,au})=>({t,by,body,...(au?{au}:{})});
+  const same=old&&old.t===p.t&&old.by===p.by&&old.body===p.body, c=same?0:old?cmp(p,old):1;
+  const seal=p.sig?{sig:p.sig,js:!!p.js,...(p.su?{su:p.su,pub:p.pub,au:p.au}:{})}:{};
+  const spread=x=>{
+    put(room,id,x);
+    if(from!==bc)bc?.postMessage({page:wireData(x)});
+    peers.forEach(w=>w!==from&&send(w,{page:wireData(x)}));
+  };
+  if(c===0){ // 같은 버전인데 운영진 서명이 새로 붙은 경우
+    if((allowed(p)-allowed(old)||rk(p)-rk(old))<=0)return;
+    Object.assign(old,{title:p.title,icon:okIcon(p.icon),banner:okImg(p.banner),del:!!p.del,...seal});
+    spread(old);refresh();return true;
+  }
+  if(c<0){
+    if(!p.del&&p.body!==old.body&&!(old.h||[]).some(r=>r.t===p.t&&r.by===p.by)){
+      old.h=[...(old.h||[]),ver(p)].sort((a,b)=>b.t-a.t).slice(0,HMAX);
+      if(old.h.some(r=>r.t===p.t))put(room,id,old);
+    }
+    return;
+  }
+  const h=old&&old.t?[...(old.del?[]:[ver(old)]),...(old.h||[])].slice(0,HMAX):[];
+  const now=pages[id]={title:p.title,body:p.body,icon:okIcon(p.icon),banner:okImg(p.banner),by:p.by,t:p.t,del:!!p.del,...seal,h};
+  spread(now);
+  if(editing()&&from&&id===idOf(cur)&&p.t!==base)toast(`${p.by} 님이 이 문서를 고쳤어요. 저장할 때 합쳐 드릴게요`);
+  refresh();
   return true;
 }
+if(bc)bc.onmessage=e=>{if(e.data?.page)merge(e.data.page,bc);if(e.data?.meta)mergeMeta(e.data.meta,bc);if(e.data?.cfg)mergeCfg(e.data.cfg,bc);if(e.data?.mods)mergeMods(e.data.mods,bc)};
+
+function diff(a,b){ // 바뀐 구간 [a시작,a끝,b시작,b끝] 목록
+  let s=0,x=a.length,y=b.length;
+  while(s<x&&s<y&&a[s]===b[s])s++;
+  while(x>s&&y>s&&a[x-1]===b[y-1]){x--;y--}
+  const n=x-s,m=y-s;
+  if(!n&&!m)return[];
+  if(!n||!m||n*m>4e6)return[[s,x,s,y]];
+  const W=m+1, L=new Uint16Array((n+1)*W);
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i*W+j]=a[s+i]===b[s+j]?L[(i+1)*W+j+1]+1:Math.max(L[(i+1)*W+j],L[i*W+j+1]);
+  const out=[];let i=0,j=0;
+  while(i<n||j<m){
+    if(i<n&&j<m&&a[s+i]===b[s+j]){i++;j++;continue}
+    const i0=i,j0=j;
+    while((i<n||j<m)&&!(i<n&&j<m&&a[s+i]===b[s+j]))if(j>=m||i<n&&L[(i+1)*W+j]>=L[i*W+j+1])i++;else j++;
+    out.push([s+i0,s+i,s+j0,s+j]);
+  }
+  return out;
+}
+function merge3(o,mine,theirs){
+  o=o.split('\n');mine=mine.split('\n');theirs=theirs.split('\n');
+  const A=diff(o,mine),B=diff(o,theirs),out=[];let i=0,j=0,pos=0,clash=0;
+  while(i<A.length||j<B.length){
+    const lo=Math.min(A[i]?.[0]??Infinity,B[j]?.[0]??Infinity), ga=[],gb=[];let hi=lo,grew=true;
+    while(grew){
+      grew=false;
+      while(A[i]&&A[i][0]<=hi){hi=Math.max(hi,A[i][1]);ga.push(A[i++]);grew=true}
+      while(B[j]&&B[j][0]<=hi){hi=Math.max(hi,B[j][1]);gb.push(B[j++]);grew=true}
+    }
+    const part=(g,src)=>g.length?src.slice(g[0][2]-(g[0][0]-lo),g.at(-1)[3]+hi-g.at(-1)[1]):o.slice(lo,hi);
+    const a=part(ga,mine), b=part(gb,theirs);
+    out.push(...o.slice(pos,lo));pos=hi;
+    if(!gb.length||a.join('\n')===b.join('\n'))out.push(...a);
+    else if(!ga.length)out.push(...b);
+    else{clash++;out.push('◀◀◀ 내 글',...a,'=== 상대 글',...b,'▶▶▶')}
+  }
+  out.push(...o.slice(pos));
+  return{text:out.join('\n'),clash};
+}
+
+/* ───────── 위키 정보 ───────── */
 const PUBLIC=room==='main', okColor=c=>/^#[0-9a-f]{6}$/i.test(c);
-let meta={name:'새 위키',color:'#ffd21f',t:0};
-try{meta=JSON.parse(load(KEY+':meta'))||meta}catch{}
+let meta={name:'새 위키',color:'#ffd21f',t:0,...parse(KEY+':meta',{})};
 if(PUBLIC)meta={name:'포자위키 공용방',color:'#ffd21f',t:0};
-let wikis={};try{wikis=JSON.parse(load('pz-wikis'))||{}}catch{}
+if(OWNED&&!meta.sig)meta={name:'주인 정보를 기다리는 중',color:'#ffd21f',t:0};
+if(!okColor(meta.color))meta.color='#ffd21f';
+let wikis=parse('pz-wikis',{});
 function paint(){
   const c=meta.color, st=document.documentElement.style, n=parseInt(c.slice(1),16);
   st.setProperty('--y',c);
   st.setProperty('--on',(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>145?'#1f1b0c':'#ffffff');
   for(const [k,v] of [['--soft',28],['--line',24],['--bg',4]])st.setProperty(k,`color-mix(in srgb,${c} ${v}%,var(--card))`);
-  $('brand').textContent=`${meta.icon||'🍄'} ${meta.name}`;document.title=meta.name;
-  wikis.main='포자위키 공용방';wikis[room]=meta.name;store('pz-wikis',JSON.stringify(wikis));
-  $('wikis').replaceChildren(...Object.entries(wikis).map(([id,name])=>new Option(id==='main'?name:`${name} (${id.slice(-4)})`,id,false,id===room)));
+  $('brand').textContent=`${meta.icon||'🍄'} ${meta.name}`;
+  wikis={...parse('pz-wikis',{}),main:'포자위키 공용방',[room]:meta.name};store('pz-wikis',JSON.stringify(wikis));
+  $('wikis').replaceChildren(...Object.entries(wikis).map(([id,name])=>new Option(id==='main'?name:`${id.startsWith('o-')?'👑 ':''}${name} (${id.slice(-4)})`,id,false,id===room)));
+  $('own').textContent=!OWNED?'🤝 모두의 위키: 주인이 없고 누구나 고쳐요':!meta.sig?'👑 주인 있는 위키: 정보를 받는 중이에요':
+    `${{owner:'👑 내가 주인인 위키',admin:'🛡️ 내가 운영자인 위키',blocked:'⛔ 편집이 차단된 위키'}[role(me?.uid)]||`👑 ${meta.owner||'익명 포자'} 님의 위키`}: ${{all:'누구나 편집',member:'회원만 편집',owner:'운영진만 편집'}[meta.edit]}, JS ${meta.js==='off'?'꺼짐':'허용'}`;
 }
 function mergeMeta(m,from){
-  if(PUBLIC||!m||typeof m.name!=='string'||!m.name||m.name.length>30||!okColor(m.color)||!Number.isFinite(m.t)||m.t<=meta.t||m.t>Date.now()+3e5)return;
+  if(PUBLIC||OWNED||!m||typeof m.name!=='string'||!m.name||m.name.length>30||!okColor(m.color)||!Number.isFinite(m.t)||m.t<=meta.t||m.t>Date.now()+3e5)return;
   meta={name:m.name,color:m.color,t:m.t,icon:okIcon(m.icon),banner:okImg(m.banner)};store(KEY+':meta',JSON.stringify(meta));
-  paint();show();
+  paint();refresh();
+  if(from!==bc)bc?.postMessage({meta});
   peers.forEach(w=>w!==from&&send(w,{meta}));
 }
 const go=id=>{
-  if(document.body.classList.contains('editing')&&!confirm('편집 중인 내용을 버릴까요?'))return paint();
-  document.body.classList.remove('editing');location.hash=id==='main'?'':encodeURIComponent(id);
+  if(id===room)return;
+  if(editing()&&changed()&&!saveDraft()&&!confirm('편집 중인 내용을 버릴까요?'))return paint();
+  leaveEdit();location.hash=id==='main'?'':encodeURIComponent(id);
 };
+
+/* ───────── 주인: 위키 ID = 주인 공개키의 지문. 개인키를 가진 사람만 설정과 문서에 서명할 수 있다 ───────── */
+const ALG={name:'ECDSA',namedCurve:'P-256'}, SIG={name:'ECDSA',hash:'SHA-256'};
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))), unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const utf=o=>new TextEncoder().encode(JSON.stringify(o));
+const hexOf=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const ownerId=async raw=>'o-'+hexOf(await crypto.subtle.digest('SHA-256',raw)).slice(0,32);
+let priv=null, myPub='', pubKey=null, me=null; // priv: 주인 열쇠, me: 이 위키에서 내가 서명할 때 쓰는 신분
+const UID=/^u-[0-9a-f]{32}$/, OWNER=OWNED?'u-'+room.slice(2):'';
+let mods=OWNED?parse(KEY+':mods',{}):{}; // 운영 조치: 'block 사람', 'member 사람', 'lock 문서' → 가장 최근 조치
+
+/* 권한: 주인 > 운영자(주인이 임명) > 회원 > 손님 > 차단. 모든 기기가 받은 서명을 이 규칙으로 직접 확인한다 */
+const admins=()=>meta.admins||[], adminOf=u=>admins().find(a=>a.id===u);
+const isStaff=u=>!!u&&(u===OWNER||!!adminOf(u));
+const jsRight=u=>!!u&&(u===OWNER||!!adminOf(u)?.js);
+const modOf=(k,x)=>{const m=Object.hasOwn(mods,k+' '+x)?mods[k+' '+x]:null;return m&&m.v&&isStaff(m.su)?m:null};
+const locked=t=>OWNED&&!!modOf('lock',idOf(t));
+const role=u=>u===OWNER&&u?'owner':adminOf(u)?'admin':u&&modOf('block',u)?'blocked':u&&modOf('member',u)?'member':'guest';
+function may(u,title){
+  const x=role(u);
+  if(x==='owner'||x==='admin')return true;
+  return x!=='blocked'&&!(title&&locked(title))&&(meta.edit==='all'||meta.edit==='member'&&x==='member');
+}
+const allowed=p=>!OWNED||!!p.sig&&may(signer(p),p.title)&&(!p.su||isStaff(p.su)||p.au===p.su);
+const iStaff=()=>OWNED&&!!meta.sig&&isStaff(me?.uid), iJs=()=>iStaff()&&jsRight(me.uid);
+const code=u=>'#'+u.slice(2,8), roleTag=u=>({owner:'👑 주인 ',admin:'🛡️ 운영자 ',blocked:'⛔ 차단됨 ',member:'회원 '}[role(u)]||'');
+function whyNot(t){
+  if(!meta.sig)return'주인의 설정을 아직 받지 못했어요';
+  if(!me)return'이 브라우저에서는 신분 열쇠를 만들 수 없어 편집할 수 없어요';
+  const b=me&&role(me.uid)==='blocked'&&modOf('block',me.uid);
+  return b?`운영진이 내 편집을 막았어요${b.n?`: ${b.n}`:''}`:t&&locked(t)?'운영진만 고칠 수 있게 보호된 문서예요':meta.edit==='member'?'회원만 편집할 수 있는 위키예요':'운영진만 편집할 수 있는 위키예요';
+}
+const cfgText=(c,id)=>utf(['cfg',id,c.name,c.color,c.icon,c.banner,c.owner,c.edit,c.js,c.t,...(c.admins?[c.admins.map(a=>[a.id,a.name,a.js])]:[])]);
+const pageText=p=>utf(['page',room,p.title,p.body,okIcon(p.icon),okImg(p.banner),p.by,p.t,!!p.del,!!p.js,...(p.su?[p.su,p.au]:[])]);
+const modText=m=>utf(['mod',room,m.k,m.x,m.v,m.w,m.n,m.t,m.su]);
+const sign=async(key,data)=>b64(await crypto.subtle.sign(SIG,key,data));
+async function signPage(p){
+  const n={...p,js:!!p.js,su:me.uid,pub:priv?'':me.pub,au:p.au??''};
+  return{...n,sig:await sign(me.key,pageText(n))};
+}
+const keyCache=new Map();
+async function keyOf(su,pub){
+  if(!su||su===OWNER)return pubKey;
+  if(!keyCache.has(su)){
+    const raw=unb(pub);if((await ownerId(raw)).slice(2)!==su.slice(2))return null;
+    if(keyCache.size>5000)keyCache.clear();
+    keyCache.set(su,await crypto.subtle.importKey('raw',raw,ALG,true,['verify']));
+  }
+  return keyCache.get(su);
+}
+async function sigOk(o,text){try{const k=typeof o.sig==='string'&&o.sig.length<120&&await keyOf(o.su,o.pub);return!!k&&await crypto.subtle.verify(SIG,k,unb(o.sig),text)}catch{return false}}
+const pageOk=async p=>(!p.su||UID.test(p.su)&&(p.au===''||UID.test(p.au)))&&sigOk(p,pageText(p));
+const canEdit=t=>!OWNED||!!meta.sig&&!!me&&may(me.uid,t);
+async function openKey(jwk){ // 열쇠 파일을 검사하고 이 위키의 주인인지 돌려준다
+  const {kty,crv,x,y}=jwk, pub=await crypto.subtle.importKey('jwk',{kty,crv,x,y},ALG,true,['verify']);
+  const key=await crypto.subtle.importKey('jwk',{kty,crv,x,y,d:jwk.d},ALG,false,['sign']);
+  const raw=await crypto.subtle.exportKey('raw',pub), t=utf('pz');
+  if(!await crypto.subtle.verify(SIG,pub,await crypto.subtle.sign(SIG,key,t),t))throw Error('bad key');
+  return{key,pub:b64(raw),id:await ownerId(raw)};
+}
+async function initOwner(){
+  if(!OWNED)return;
+  try{if(meta.pub)pubKey=await crypto.subtle.importKey('raw',unb(meta.pub),ALG,true,['verify'])}catch{}
+  try{ // 주인이 아니어도 이 위키에서만 쓰는 신분 열쇠를 하나 가진다
+    let j=parse('pz-id:'+room,null);
+    if(!j){j=await crypto.subtle.exportKey('jwk',(await crypto.subtle.generateKey(ALG,true,['sign','verify'])).privateKey);store('pz-id:'+room,JSON.stringify(j))}
+    const o=await openKey(j);me={key:o.key,pub:o.pub,uid:'u-'+o.id.slice(2)};
+  }catch(e){console.warn(e)}
+  const k=parse('pz-key:'+room,null);
+  if(k)try{const o=await openKey(k);if(o.id===room){priv=o.key;myPub=o.pub;me={key:priv,pub:o.pub,uid:OWNER}}}catch(e){console.warn(e)}
+}
+async function mergeCfg(c,from){
+  try{
+    if(!OWNED||!c||[c.name,c.color,c.icon,c.banner,c.owner,c.edit,c.js,c.pub,c.sig].some(v=>typeof v!=='string'))return;
+    if(!c.name||c.name.length>30||c.owner.length>20||!okColor(c.color)||okIcon(c.icon)!==c.icon||okImg(c.banner)!==c.banner)return;
+    if(c.admins!==undefined&&(!Array.isArray(c.admins)||c.admins.length>50||c.admins.some(a=>!a||!UID.test(a.id)||typeof a.name!=='string'||a.name.length>20||typeof a.js!=='boolean')))return;
+    if(!['all','member','owner'].includes(c.edit)||!['off','owner','all'].includes(c.js)||!Number.isFinite(c.t)||c.t<=meta.t||c.t>Date.now()+3e5)return;
+    const raw=unb(c.pub);if(await ownerId(raw)!==room)return;
+    const key=await crypto.subtle.importKey('raw',raw,ALG,true,['verify']);
+    if(!await crypto.subtle.verify(SIG,key,unb(c.sig),cfgText(c,room))||c.t<=meta.t)return;
+    pubKey=key;meta=Object.fromEntries(['name','color','icon','banner','owner','edit','js','t','pub','sig'].map(k=>[k,c[k]]));
+    if(c.admins)meta.admins=c.admins.map(({id,name,js})=>({id,name,js}));
+    store(KEY+':meta',JSON.stringify(meta));paint();
+    kick();
+    refresh();
+    if(from!==bc)bc?.postMessage({cfg:meta});
+    peers.forEach(w=>w!==from&&send(w,{cfg:meta}));resync();
+    return true;
+  }catch(e){console.warn(e)}
+}
+// 규칙이 바뀌면 문서를 다시 주고받는다
+let syncT;
+function resync(){clearTimeout(syncT);syncT=setTimeout(()=>peers.forEach(w=>send(w,{have:haveList()})),300)}
+function kick(){
+  if(!editing()||canEdit(cur))return;
+  if(changed())saveDraft();leaveEdit();toast(whyNot(cur)+'. 쓰던 내용은 이 기기에 임시 저장했어요');
+}
+// 운영 조치를 받아 합친다. 지금 운영진인 사람이 서명한 것만 인정
+async function mergeMods(list,from){
+  if(!OWNED||!meta.sig||!Array.isArray(list))return;
+  const news=[];
+  for(const m of list){
+    if(!m||![m.k,m.x,m.w,m.n,m.su,m.pub,m.sig].every(v=>typeof v==='string')||typeof m.v!=='boolean'||!Number.isFinite(m.t)||m.t>Date.now()+3e5)continue;
+    if(!(m.k==='lock'?m.x&&m.x.length<=80&&m.x===idOf(m.x):['block','member'].includes(m.k)&&UID.test(m.x))||m.w.length>80||m.n.length>60||!isStaff(m.su))continue;
+    if(m.k==='block'&&m.v&&isStaff(m.x))continue; // 운영진은 차단할 수 없다. 운영자는 주인이 먼저 해임
+    const id=m.k+' '+m.x, older=()=>{const o=Object.hasOwn(mods,id)?mods[id]:null;return o&&isStaff(o.su)&&(o.t>m.t||o.t===m.t&&o.sig>=m.sig)};
+    if(older()||!await sigOk(m,modText(m))||older())continue;
+    news.push(mods[id]={k:m.k,x:m.x,v:m.v,w:m.w,n:m.n,t:m.t,su:m.su,pub:m.pub,sig:m.sig});
+  }
+  if(!news.length)return;
+  store(KEY+':mods',JSON.stringify(mods));paint();kick();refresh();
+  if(from!==bc)bc?.postMessage({mods:news});
+  peers.forEach(w=>w!==from&&send(w,{mods:news}));resync();
+  return true;
+}
+async function signMod(m){const n={...m,su:me.uid,pub:priv?'':me.pub};return{...n,sig:await sign(me.key,modText(n))}}
+/* 규칙을 바꾸는 순간 이미 있던 문서와 조치가 무효가 되지 않도록, 바꾸는 사람이 다시 서명해 이어받는다.
+   JS 허용은 이어받지 않는다 */
+async function change(fn,skip=()=>false){
+  const ps=Object.values(pages).filter(p=>p.t&&allowed(p)&&!skip(p)), ms=Object.values(mods).filter(m=>isStaff(m.su));
+  if(!await fn())return false;
+  const lost=ms.filter(m=>!isStaff(m.su)&&mods[m.k+' '+m.x]===m);
+  if(lost.length)await mergeMods(await Promise.all(lost.map(signMod)));
+  for(const p of ps)if(get(idOf(p.title))===p&&!allowed(p))merge(await signPage({...wireData(p),js:false}));
+  return true;
+}
+async function act(k,x,v,w='',n='',skip){
+  if(!iStaff())return false;
+  x=k==='lock'?idOf(x):x;
+  const t=Math.max(Date.now(),(mods[k+' '+x]?.t||0)+1);
+  return change(async()=>mergeMods([await signMod({k,x,v,w:w.slice(0,80),n:n.slice(0,60),t})]),skip);
+}
+async function saveCfg(change_){
+  const c={name:meta.name,color:meta.color,icon:meta.icon||'',banner:meta.banner||'',edit:meta.edit,js:meta.js,admins:admins(),...change_,owner:nick()||meta.owner||'',t:Math.max(Date.now(),meta.t+1),pub:myPub};
+  c.sig=await sign(priv,cfgText(c,room));
+  if(!await change(()=>mergeCfg(c)))return toast('설정을 저장하지 못했어요');
+  toast('설정을 저장했어요');return true;
+}
+const bareOf=({sig,js,su,pub,au,...p})=>p;
+// 남이 보낸 문서: 서명과 권한을 확인한 뒤에만 합친다
+async function receive(p,from){
+  if(!p||typeof p!=='object'||typeof p.title!=='string')return;
+  if(!OWNED)return merge(bareOf(p),from);
+  if(!meta.sig)return;
+  if(p.sig&&await pageOk(p)&&allowed(p))return merge(p,from); // 서명 없는 글은 받지 않는다
+}
+// 백업이나 다른 위키에서 가져온 문서
+async function importPage(p){
+  if(!p||typeof p.title!=='string')return;
+  if(!OWNED)return merge(bareOf(p));
+  if(p.sig&&await pageOk(p)&&allowed(p))return merge(p);
+  if(!canEdit(p.title))return;
+  return merge(await signPage({...bareOf(p),au:me.uid,js:false}));
+}
+const JSOPT=[['off','끔'],['owner','주인과 허용 권한이 있는 운영자가 확인한 문서만'],['all','모든 문서 (누가 썼든 실행)']], EDOPT=[['all','누구나 (차단된 사람 제외)'],['member','회원과 운영진'],['owner','운영진만 (주인, 운영자)']];
+const opts=(a,v)=>a.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+const rules=(e,j)=>`<label>편집할 수 있는 사람<select id="ce">${opts(EDOPT,e)}</select></label><label>문서 안의 JS 실행<select id="cj">${opts(JSOPT,j)}</select></label>`;
+function saveKey(){
+  download(`${meta.name}-주인열쇠.json`,JSON.stringify({pozawikiKey:1,wiki:room,name:meta.name,key:parse('pz-key:'+room,null)}),'application/json');
+  store('pz-keysaved:'+room,'1');
+}
+function ownDialog(){
+  if(!OWNED)return dialog('<h3>🤝 모두의 위키</h3><p>주인이 없어요. 누구나 문서와 위키 이름, 꾸밈을 바꿀 수 있고, 문서 안의 JS는 실행되지 않아요.</p><p>주인이 필요하면 <b>새 위키</b>에서 ‘주인 있는 위키’를 만들고, <b>머지</b>로 이 위키의 문서를 가져오세요.</p>');
+  if(!meta.sig)return dialog('<h3>👑 주인 있는 위키</h3><p>주인의 설정을 아직 받지 못했어요. 이 위키를 가진 사람이 접속하면 자동으로 받아요.</p><button id="ki">주인 열쇠 가져오기</button>'),bindKey();
+  const name=o=>v=>o.find(([k])=>k===v)[1];
+  dialog(`<h3>👑 ${esc(meta.name)}</h3><p>주인: <b>${esc(meta.owner||'익명 포자')}</b>${priv?' (나)':''}<br>운영자: <b>${admins().map(a=>esc(a.name||'익명 포자')).join(', ')||'없음'}</b><br>편집: <b>${name(EDOPT)(meta.edit)}</b><br>JS 실행: <b>${name(JSOPT)(meta.js)}</b></p>
+  <p>위키 설정과 운영자 임명은 주인만 할 수 있어요. 운영자는 문서 보호, 차단, 회원 관리를 해요. 닉네임이 아니라 열쇠 서명으로 확인해요.</p>${iStaff()?'<p><button class="go" id="at">🛡️ 운영 도구</button></p>':''}`+(priv?`<p><button id="cs">위키 설정</button> <button id="ks">주인 열쇠 저장</button></p>
+  <p>${load('pz-keysaved:'+room)?'':'⚠️ <b>아직 열쇠를 저장하지 않았어요.</b> '}브라우저 기록을 지우면 열쇠도 사라지고 다시 만들 수 없어요. 열쇠 파일을 가진 사람은 누구나 주인이 되니 남에게 보이지 마세요. 주인을 넘기려면 이 파일을 건네면 돼요.</p>`:`<h3>내 신분</h3><p>${me?`${roleTag(me.uid)||'손님 '}<b>${code(me.uid)}</b><br>운영자나 회원이 되려면 내 ID를 복사해 주인이나 운영자에게 보내세요.`:'이 브라우저에서는 신분 열쇠를 만들 수 없어요.'}</p><p><button id="mi">내 ID 복사</button> <button id="mk2">내 열쇠 저장</button> <button id="ki">열쇠 가져오기</button></p><p>다른 기기에서도 같은 사람으로 활동하려면 내 열쇠를 저장해 그 기기에서 가져오세요. 남에게는 보이지 마세요.</p>`));
+  if(iStaff())$('at').onclick=()=>staffDialog();
+  if(!priv&&me){$('mi').onclick=()=>copy(me.uid);$('mk2').onclick=()=>download(`${meta.name}-내열쇠.json`,JSON.stringify({pozawikiUser:1,wiki:room,key:parse('pz-id:'+room,null)}),'application/json')}
+  if(priv){$('cs').onclick=()=>$('setting').click();$('ks').onclick=()=>{saveKey();toast('열쇠 파일을 안전한 곳에 보관하세요')}}else bindKey();
+}
+function bindKey(){
+  $('ki').onclick=()=>{
+    const i=Object.assign(document.createElement('input'),{type:'file',accept:'.json,application/json'});
+    i.onchange=async()=>{
+      try{
+        const file=JSON.parse(await i.files[0].text()), jwk=file.key, o=await openKey(jwk);
+        if(file.pozawikiUser){
+          if(file.wiki!==room)return toast('다른 위키의 열쇠예요');
+          store('pz-id:'+room,JSON.stringify(jwk));me={key:o.key,pub:o.pub,uid:'u-'+o.id.slice(2)};
+          paint();show();tell();$('dlg').close();return toast('이 기기에서도 같은 사람으로 활동해요');
+        }
+        if(o.id!==room)return toast('다른 위키의 열쇠예요');
+        store('pz-key:'+room,JSON.stringify(jwk));store('pz-keysaved:'+room,'1');
+        priv=o.key;myPub=o.pub;me={key:priv,pub:o.pub,uid:OWNER};
+        if(!meta.sig)await saveCfg({name:'내 위키',edit:'all',js:'off'});
+        paint();show();$('dlg').close();toast('이제 이 기기에서도 주인이에요');
+      }catch{toast('포자위키 열쇠 파일이 아니에요')}
+    };
+    i.click();
+  };
+}
+$('own').onclick=ownDialog;
+
+/* ───────── 운영 도구 ───────── */
+function people(){
+  const m=new Map(), add=(u,n,t)=>{if(!UID.test(u||''))return;const o=m.get(u);if(!o||(n&&t>=o.t))m.set(u,{n:n||o?.n||'',t})};
+  for(const p of Object.values(pages)){add(p.au,p.by,p.t);(p.h||[]).forEach(r=>add(r.au,r.by,r.t))}
+  Object.values(mods).forEach(x=>{if(x.k!=='lock'&&!m.has(x.x))add(x.x,x.w,0)});
+  admins().forEach(a=>{if(!m.has(a.id))add(a.id,a.name,0)});
+  who.forEach(x=>add(x.id,x.nick,Date.now()));
+  if(me)add(me.uid,nick(),Date.now());
+  if(!m.has(OWNER)||!m.get(OWNER).n)m.set(OWNER,{n:meta.owner,t:0});
+  return m;
+}
+const nameOf=(u,m=people())=>`${m.get(u)?.n||'익명 포자'} ${code(u)}`;
+const RANK=['owner','admin','member','guest','blocked'];
+async function setRole(u,to,name){
+  const now=role(u);if(now===to)return true;
+  if((now==='admin'||to==='admin')&&!priv)return false;
+  name=(name||'').slice(0,20);
+  if(to==='admin'){
+    if(admins().length>=50)return toast('운영자는 50명까지예요'),false;
+    if(now==='blocked'&&!await act('block',u,false,name))return false;
+    return saveCfg({admins:[...admins(),{id:u,name,js:false}]});
+  }
+  if(now==='admin'&&!await saveCfg({admins:admins().filter(a=>a.id!==u)}))return false;
+  if(modOf('block',u)&&!await act('block',u,false,name))return false;
+  if(!!modOf('member',u)!==(to==='member')&&!await act('member',u,to==='member',name))return false;
+  return true;
+}
+function staffDialog(){
+  if(!iStaff())return ownDialog();
+  const m=people(), online=new Set([...who.values()].map(x=>x.id));
+  const rows=[...m].sort((a,b)=>RANK.indexOf(role(a[0]))-RANK.indexOf(role(b[0]))||online.has(b[0])-online.has(a[0])||b[1].t-a[1].t).slice(0,200);
+  const locks=Object.values(mods).filter(x=>x.k==='lock'&&modOf('lock',x.x)), log=Object.values(mods).filter(x=>isStaff(x.su)).sort((a,b)=>b.t-a.t).slice(0,50);
+  const WORD={block:['차단','차단 해제'],member:['회원으로 지정','회원 해제'],lock:['문서 보호','보호 해제']};
+  dialog(`<h3>🛡️ 운영 도구</h3><h3>사람</h3>${rows.map(([u,x])=>{
+    const k=role(u), fixed=k==='owner'||k==='admin'&&!priv||u===me.uid;
+    return`<div class="man"><span>${online.has(u)?'<b title="접속 중">●</b> ':''}${esc(x.n||'익명 포자')} <small>${code(u)}${u===me.uid?' (나)':''}${k==='blocked'&&modOf('block',u).n?`, 이유: ${esc(modOf('block',u).n)}`:''}</small></span>${k==='admin'&&priv?`<label><input type="checkbox" data-js="${u}"${adminOf(u).js?' checked':''}> JS 허용 권한</label>`:''}${fixed?`<b>${{owner:'주인',admin:'운영자'}[k]}</b>`:`<select data-u="${u}" aria-label="${esc(x.n)} 역할">${opts([...(priv?[['admin','운영자']]:[]),['member','회원'],['guest','손님'],['blocked','차단']],k)}</select>`}</div>`}).join('')}
+  <div class="copy"><input id="uid" placeholder="받은 ID로 추가 (u-로 시작)" aria-label="추가할 사람의 ID"><button id="ua">회원으로 추가</button></div>
+  <p><small>같은 닉네임을 쓰는 사람이 있을 수 있으니 # 뒤 글자로 구분하세요.${meta.edit==='all'?' 지금은 누구나 편집할 수 있어서 차단된 사람이 새 신분으로 다시 올 수 있어요. 확실히 막으려면 편집을 ‘회원과 운영진’으로 바꾸세요.':''}</small></p>
+  <h3>보호된 문서</h3>${locks.map(x=>`<div class="man"><span>🔒 ${esc(x.w||x.x)}</span><button data-l="${esc(x.x)}">보호 풀기</button></div>`).join('')||'<p>없어요. 문서의 더보기 메뉴에서 보호할 수 있어요.</p>'}
+  <h3>최근 조치</h3>${log.map(x=>`<div class="log"><b>${WORD[x.k][x.v?0:1]}</b> ${x.k==='lock'?esc(x.w||x.x):esc(nameOf(x.x,m))}${x.n?` (${esc(x.n)})`:''}<br><small>${esc(nameOf(x.su,m))}, ${when(x.t)}</small></div>`).join('')||'<p>아직 없어요.</p>'}`,true);
+  const all=(q,f)=>$('dlg').querySelectorAll(q).forEach(f);
+  all('[data-u]',e=>e.onchange=async()=>{
+    const u=e.dataset.u,n=m.get(u)?.n;
+    if(e.value==='blocked')return banDialog(u,n);
+    toast(await setRole(u,e.value,n)?'역할을 바꿨어요':'바꾸지 못했어요');staffDialog();
+  });
+  all('[data-js]',e=>e.onchange=async()=>{await saveCfg({admins:admins().map(a=>a.id===e.dataset.js?{...a,js:e.checked}:a)});staffDialog()});
+  all('[data-l]',e=>e.onclick=async()=>{await act('lock',e.dataset.l,false,mods['lock '+e.dataset.l]?.w);staffDialog()});
+  $('ua').onclick=async()=>{
+    const u=$('uid').value.trim().toLowerCase();
+    if(!UID.test(u))return toast('ID를 확인해 주세요');
+    if(isStaff(u))return toast('이미 운영진이에요');
+    toast(await setRole(u,'member',m.get(u)?.n)?'회원으로 추가했어요':'추가하지 못했어요');staffDialog();
+  };
+}
+function banDialog(u,name){
+  const mine=()=>Object.values(pages).filter(p=>!p.del&&p.au===u);
+  dialog(`<h3>${esc(name||'익명 포자')} ${code(u)} 차단</h3><p>이 사람은 이 위키를 볼 수는 있지만 고칠 수 없게 돼요.</p><input id="why" maxlength="60" placeholder="이유 (모두에게 보여요)" aria-label="차단 이유"><label><input type="checkbox" id="rb"> 이 사람이 마지막으로 고친 문서 ${mine().length}개를 이전 버전으로 되돌리기</label><p><small>이전 버전이 없는 문서는 휴지통으로 옮겨요.</small></p><button class="go" id="ok">차단</button>`);
+  $('ok').onclick=async()=>{
+    const back=$('rb').checked, why=$('why').value.trim(), list=mine();
+    $('ok').disabled=true;
+    if(role(u)==='admin'&&!await setRole(u,'guest',name))return;
+    if(!await act('block',u,true,name||'',why,p=>back&&list.includes(p)))return toast('차단하지 못했어요');
+    if(back)for(const p of list){
+      const v=(p.h||[]).find(r=>r.au!==u);
+      await write(p.title,v?{body:v.body,js:false}:idOf(p.title)===HOME?{body:DEFAULTS[HOME],js:false}:{del:true});
+    }
+    $('dlg').close();toast(back?`차단하고 문서 ${list.length}개를 되돌렸어요`:'차단했어요');
+  };
+}
+$('lock').onclick=async()=>{const on=!locked(cur);if(await act('lock',cur,on,alive(cur)?.title||cur)){show();toast(on?'이제 운영진만 고칠 수 있어요':'보호를 풀었어요')}};
+$('ban').onclick=()=>{const p=get(idOf(cur));if(p?.au)banDialog(p.au,p.by)};
+
+/* ───────── P2P 연결 ───────── */
+const haveList=()=>Object.values(pages).filter(allowed).map(p=>[idOf(p.title),p.t,rk(p)]);
+let inbox=Promise.resolve(); // 서명 확인이 비동기라 받은 순서대로 처리
 const wireData=({h,...p})=>p;
-function send(w,o){try{w.extended('pz_sync',{j:JSON.stringify(o)})}catch{peers.delete(w)}}
+function send(w,o){try{w.extended('pz_sync',{j:JSON.stringify(o)})}catch{drop(w)}}
+const drop=w=>{peers.delete(w);who.delete(w);status()};
 const status=()=>{
-  $('net').textContent=`● 피어 ${peers.size}명`;
-  if(window.name==='pz-node')parent.postMessage({pz:room,n:peers.size},'*');
+  $('net').innerHTML=peers.size?`● ${peers.size}<span class="lbl">명 연결됨</span>`:client?'○<span class="lbl"> 기다리는 중</span>':'오프라인';
+  if(NODE)parent.postMessage({pz:room,n:peers.size},'*');
+  presence();
 };
+const mine=()=>({who:{nick:nick(),page:cur,edit:editing(),node:NODE,...(me?{id:me.uid}:{})}});
+const tell=()=>peers.forEach(w=>send(w,mine()));
+function presence(){
+  const n=[...who.values()].filter(x=>x.edit&&idOf(x.page)===idOf(cur)).map(x=>x.nick||'익명 포자');
+  $('live').hidden=!n.length;$('live').textContent=n.length?`✏️ ${n.join(', ')} 님이 지금 이 문서를 편집하고 있어요`:'';
+}
 function extension(wire){
   function Sync(){}
   Sync.prototype.name='pz_sync';
   Sync.prototype.onExtendedHandshake=h=>{
     if(!h.m||!h.m.pz_sync)return;
     peers.add(wire);status();
-    send(wire,{meta,have:Object.values(pages).map(p=>[idOf(p.title),p.t])});
+    send(wire,{...(OWNED?meta.sig?{cfg:meta}:{}:{meta}),have:haveList()});
+    send(wire,mine());
   };
   Sync.prototype.onMessage=buf=>{
     try{
       const colon=buf.indexOf(58,4), dec=new TextDecoder();
       const n=+dec.decode(buf.subarray(4,colon));
       const m=JSON.parse(dec.decode(buf.subarray(colon+1,colon+1+n)));
-      if(m.meta)mergeMeta(m.meta,wire);
-      if(m.page)merge(m.page,wire);
-      if(m.have){
-        const have=new Map(m.have);
-        Object.values(pages).filter(p=>p.t>(have.get(idOf(p.title))??0)).forEach(p=>send(wire,{page:wireData(p)}));
-      }
+      inbox=inbox.then(()=>handle(m,wire)).catch(e=>console.warn(e));
     }catch(e){console.warn(e)}
   };
+  async function handle(m,wire){
+      if(m.meta)mergeMeta(m.meta,wire);
+      if(m.cfg)await mergeCfg(m.cfg,wire);
+      if(m.mods)await mergeMods(m.mods,wire);
+      if(m.page)await receive(m.page,wire);
+      if(m.who&&typeof m.who.page==='string'){
+        who.set(wire,{nick:String(m.who.nick||'').slice(0,20),page:m.who.page.slice(0,80),edit:!!m.who.edit,node:!!m.who.node,id:UID.test(m.who.id)?m.who.id:''});presence();
+      }
+      if(Array.isArray(m.have)){
+        if(OWNED&&meta.sig&&Object.keys(mods).length)send(wire,{mods:Object.values(mods).filter(x=>isStaff(x.su))});
+        const have=new Map(m.have.map(([id,t,s])=>[id,[t,s||0]]));
+        Object.values(pages).filter(p=>{
+          const h=have.get(idOf(p.title));
+          return allowed(p)&&(p.t>(h?.[0]??0)||h&&p.t===h[0]&&rk(p)>h[1]);
+        }).forEach(p=>send(wire,{page:wireData(p)}));
+      }
+  }
   return Sync;
 }
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+let connecting=false;
 async function connect(){
+  if(client||connecting)return;
+  connecting=true;$('net').textContent='연결 중';
   try{
-    client=new WebTorrent();
-    client.on('error',e=>{console.warn(e);toast('연결 오류: '+e.message)});
+    for(const u of LIBS)if(!window.WebTorrent)await script(u).catch(()=>{});
+    if(!window.WebTorrent)throw Error('WebTorrent를 불러오지 못했어요');
     // 같은 방 이름 → 같은 infohash → 서로를 발견
-    const hash=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(KEY));
-    const hex=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,'0')).join('');
-    client.add(hex,{announce:TRACKERS}).on('wire',w=>{
+    const hash=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(OWNED?'pozawiki2:'+room:KEY));
+    const hex=hexOf(hash);
+    const c=new WebTorrent();
+    c.on('error',e=>{console.warn(e);toast('연결 오류: '+e.message);if(c.destroyed&&client===c){client=null;peers.clear();who.clear();status()}});
+    c.add(hex,{announce:TRACKERS}).on('wire',w=>{
       w.use(extension(w));
-      w.on('close',()=>{peers.delete(w);status()});
+      w.on('close',()=>drop(w));
     });
-    status();
-  }catch(e){console.warn(e);$('net').textContent='오프라인 (새로고침으로 재연결)'}
+    client=c;
+  }catch(e){console.warn(e)}
+  connecting=false;status();
 }
-let timer;
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',2500)}
-function dialog(html){$('dlg').innerHTML=html+'<form method="dialog"><button>닫기</button></form>';$('dlg').showModal()}
+addEventListener('online',connect);
 
+/* ───────── 알림과 대화상자 ───────── */
+let timer;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(timer);timer=setTimeout(()=>e.style.display='none',2800)}
+function dialog(html,wide){
+  $('dlg').className=wide?'wide':'';
+  $('dlg').innerHTML=html+'<form method="dialog"><button>닫기</button></form>';if(!$('dlg').open)$('dlg').showModal();
+}
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open)$('dlg').innerHTML=''}); // 미리보기 JS도 함께 멈춘다
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사했어요')}catch{prompt('아래 내용을 복사하세요',t)}}
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name.replace(/[\\/:*?"<>|]/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+}
+
+/* ───────── 편집 ───────── */
+const src=$('src');
+const changed=()=>src.value!==baseBody;
+const saveDraft=()=>store(draftKey(),JSON.stringify({body:src.value,base,baseBody}));
+const dropDraft=(t=cur)=>{try{localStorage.removeItem(draftKey(t))}catch{}};
+function leaveEdit(){clearTimeout(pt);document.body.classList.remove('editing')}
+let pt;
+function typed(){
+  $('count').textContent=`${src.value.length.toLocaleString()} / 60,000자`;
+  clearTimeout(pt);pt=setTimeout(()=>{render($('prev'),src.value);changed()?saveDraft():dropDraft()},300);
+  suggest();
+}
 $('edit').onclick=()=>{
-  const p=get(idOf(cur));base=p?p.t:0;
-  $('src').value=p&&!p.del?p.body:'';
-  document.body.classList.add('editing');render($('prev'),$('src').value);
+  const p=get(idOf(cur)), d=draftOf();
+  if(d){base=d.base;baseBody=d.baseBody;src.value=d.body;toast('임시 저장한 내용을 불러왔어요')}
+  else{base=p?p.t:0;baseBody=p&&!p.del?p.body:'';src.value=baseBody}
+  stopJs();$('jsbar').hidden=true;$('runJs').hidden=!OWNED||!meta.js||meta.js==='off';
+  document.body.classList.add('editing');$('hint').replaceChildren();typed();src.focus();src.setSelectionRange(0,0);src.scrollTop=0;tell();
 };
-let pt;$('src').oninput=()=>{clearTimeout(pt);pt=setTimeout(()=>render($('prev'),$('src').value),300)};
-$('cancel').onclick=()=>{document.body.classList.remove('editing');show()};
-function commit(body,del,extra){
-  const p=get(idOf(cur));
-  document.body.classList.remove('editing');
-  merge({title:p?p.title:cur,body,del,icon:p?.icon,banner:p?.banner,...extra,by:$('nick').value.trim()||'익명 포자',t:Math.max(Date.now(),(p?.t||0)+1)});
+src.oninput=typed;
+$('cancel').onclick=()=>{
+  if(changed()&&!confirm('고친 내용을 버릴까요?'))return;
+  leaveEdit();dropDraft();show();tell();
+};
+// 운영진이 저장해도 남이 넣은 JS는 저절로 허용되지 않는다
+const trusted=t=>{const p=alive(t);return!p||jsEff(p)||!hasJs(p.body)};
+async function write(title,{js,...data}){
+  if(!canEdit(title)){toast(whyNot(title));return false}
+  const p=get(idOf(title));
+  const n={title:p?p.title:title,body:'',icon:okIcon(p?.icon),banner:okImg(p?.banner),...data,del:!!data.del,by:nick()||'익명 포자',t:Math.max(Date.now(),(p?.t||0)+1)};
+  return merge(me?await signPage({...n,au:me.uid,js:iJs()&&(js??trusted(title))&&hasJs(n.body)}):n);
+}
+async function finish(body,msg){
+  let js=trusted(cur);
+  if(iJs()&&meta.js==='owner'&&!js&&hasJs(body))js=confirm('이 문서에는 아직 허용되지 않은 JS가 있어요. 이번 저장으로 허용할까요? 취소를 누르면 JS는 막은 채로 저장해요.');
+  if(!await write(cur,{body,js}))return toast('저장하지 못했어요. 기기 시계와 글자 수를 확인해 주세요');
+  leaveEdit();dropDraft();show();toast(msg);tell();
 }
 $('save').onclick=()=>{
-  if((get(idOf(cur))?.t||0)!==base&&!confirm('편집하는 동안 다른 사람이 수정했어요. 덮어쓸까요?'))return;
-  commit($('src').value);toast('저장했어요');
+  const p=get(idOf(cur)), now=p&&!p.del?p.body:'';
+  if(!changed()&&(p?.t||0)===base&&p&&!p.del){leaveEdit();dropDraft();show();return tell()}
+  if((p?.t||0)===base||now===baseBody)return finish(src.value,'저장했어요');
+  const r=merge3(baseBody,src.value,now);
+  if(!r.clash&&r.text.length<=60000)return finish(r.text,`${p.by} 님이 고친 내용과 합쳐서 저장했어요`);
+  dialog(`<h3>같은 곳을 함께 고쳤어요</h3><p>${esc(p.by)} 님과 겹친 부분이 ${r.clash}곳 있어요. 상대가 쓴 내용은 어느 쪽을 골라도 기록에 남아요.</p>
+  <button class="go" id="both">둘 다 넣고 직접 고르기</button> <button id="over">내 글로 저장</button>`);
+  $('both').onclick=()=>{
+    if(r.text.length>60000)return toast('둘 다 넣으면 60,000자를 넘어요');
+    $('dlg').close();src.value=r.text;base=p.t;baseBody=now;typed();
+    const i=r.text.indexOf('◀◀◀');src.focus();src.setSelectionRange(i,i+3);
+  };
+  $('over').onclick=()=>{$('dlg').close();finish(src.value,'내 글로 저장했어요')};
 };
-$('del').onclick=()=>{if(get(idOf(cur))&&idOf(cur)!==HOME&&confirm('이 문서를 삭제할까요?')){commit('',true);open_(HOME)}};
+function insert(t){ // execCommand를 쓰면 실행 취소(Ctrl+Z)가 유지된다
+  src.focus();
+  if(!document.execCommand('insertText',false,t)){src.setRangeText(t,src.selectionStart,src.selectionEnd,'end');typed()}
+}
+function around(a,b,sample){
+  const s=src.selectionStart,e=src.selectionEnd,t=src.value.slice(s,e)||sample;
+  insert(a+t+b);src.setSelectionRange(s+a.length,s+a.length+t.length);
+}
+function prefix(f){
+  const v=src.value,s=v.lastIndexOf('\n',src.selectionStart-1)+1;let e=v.indexOf('\n',src.selectionEnd);if(e<0)e=v.length;
+  src.setSelectionRange(s,e);insert(v.slice(s,e).split('\n').map((l,i)=>f(i)+l).join('\n'));
+}
+const fresh=()=>src.selectionStart&&src.value[src.selectionStart-1]!=='\n'?'\n\n':'';
+const TOOLS=[
+  ['<b>가</b>','굵게 (Ctrl+B)',()=>around('**','**','굵은 글자')],
+  ['<i>가</i>','기울임 (Ctrl+I)',()=>around('*','*','기울인 글자')],
+  ['<s>가</s>','취소선',()=>around('~~','~~','지운 글자')],
+  ['제목','제목',()=>prefix(()=>'## ')],
+  ['[[ ]]','문서 링크',()=>{around('[[',']]','');suggest()}],
+  ['링크','외부 링크',()=>around('[','](https://)','링크 이름')],
+  ['• 목록','목록',()=>prefix(()=>'- ')],
+  ['1. 목록','순서 있는 목록',()=>prefix(i=>i+1+'. ')],
+  ['☑ 할 일','할 일 목록',()=>prefix(()=>'- [ ] ')],
+  ['인용','인용문',()=>prefix(()=>'> ')],
+  ['표','표',()=>insert(fresh()+'| 이름 | 설명 |\n|---|---|\n| 가 | 나 |\n')],
+  ['코드','코드',()=>around(fresh()+'```\n','\n```\n','코드')],
+  ['🖼 그림','그림 올리기',()=>pick.click()],
+  ['▶ JS 실행','JS까지 실행해서 미리보기',()=>{dialog('<h3>JS 미리보기</h3><p>저장하지 않은 내용을 이 기기에서만 실행해요.</p><div id="jp"></div>',true);$('jp').append(jsFrame(clean(md(src.value),true).html))}]
+];
+const pick=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',multiple:true});
+pick.onchange=()=>{upload([...pick.files]);pick.value=''};
+$('bar').append(...TOOLS.map(([h,label,fn])=>{const b=btn('',fn);b.innerHTML=h;b.title=label;b.setAttribute('aria-label',label);b.onmousedown=e=>e.preventDefault();return b}));
+$('bar').lastChild.id='runJs';
+$('bar').append(Object.assign(document.createElement('span'),{id:'count'}));
+function suggest(){ // [[ 를 치면 문서 이름을 추천
+  const at=src.selectionStart, m=src.value.slice(Math.max(0,at-90),at).match(/(!?)\[\[([^\[\]|\n]*)$/);
+  if(!m)return $('hint').replaceChildren();
+  const q=m[2].trim().toLowerCase(), cats=new Map();
+  if(!m[1])Object.values(pages).filter(p=>!p.del).forEach(p=>linksOf(p).cat.forEach((t,id)=>cats.set(id,t)));
+  const names=[...Object.values(pages).filter(p=>!p.del&&p.title.startsWith(FILE)===!!m[1]).map(p=>p.title),...cats.values()];
+  $('hint').replaceChildren(...[...new Set(names)].filter(t=>t.toLowerCase().includes(q)).sort((a,b)=>a.toLowerCase().indexOf(q)-b.toLowerCase().indexOf(q)||a.length-b.length).slice(0,7).map(t=>{
+    const b=btn(t,()=>{
+      const close=src.value.slice(at,at+2)===']]';
+      src.setSelectionRange(at-m[2].length,close?at+2:at);insert(t+']]');$('hint').replaceChildren();
+    });
+    b.onmousedown=e=>e.preventDefault();return b;
+  }));
+}
+src.onkeydown=e=>{
+  if(e.isComposing)return; // 한글 조합 중
+  const mod=e.ctrlKey||e.metaKey, k=e.key.toLowerCase();
+  if(mod&&(k==='b'||e.code==='KeyB')){e.preventDefault();around('**','**','굵은 글자')}
+  else if(mod&&(k==='i'||e.code==='KeyI')){e.preventDefault();around('*','*','기울인 글자')}
+  else if(e.key==='Enter'&&!mod&&!e.shiftKey&&src.selectionStart===src.selectionEnd){
+    const at=src.selectionStart, s=src.value.lastIndexOf('\n',at-1)+1, m=src.value.slice(s,at).match(/^(\s*)([-*]|\d+\.) (\[[ xX]\] )?(.*)$/);
+    if(!m)return;
+    e.preventDefault();
+    if(!m[4]){src.setSelectionRange(s,at);if(!document.execCommand('delete')){src.setRangeText('');typed()}}
+    else insert('\n'+m[1]+(/\d/.test(m[2])?parseInt(m[2])+1+'.':m[2])+' '+(m[3]?'[ ] ':''));
+  }
+};
+src.onpaste=e=>{const f=[...e.clipboardData.files].filter(f=>f.type.startsWith('image/'));if(f.length&&!e.clipboardData.getData('text/plain')){e.preventDefault();upload(f)}};
+const drag=on=>e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();$('editor').classList.toggle('drop',on)}};
+$('editor').ondragover=drag(true);$('editor').ondragleave=drag(false);
+$('editor').ondrop=e=>{drag(false)(e);if(e.dataTransfer.files.length)upload([...e.dataTransfer.files])};
+function keys(e){
+  const mod=e.ctrlKey||e.metaKey;
+  if(mod&&e.code==='KeyS'){if(editing()){e.preventDefault();if(!$('dlg').open)$('save').click()}return}
+  if(mod||e.altKey||e.isComposing||$('dlg').open||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  if(e.key==='/'){e.preventDefault();document.body.classList.add('open');$('q').focus()}
+  else if(e.code==='KeyE'&&!editing()&&!$('edit').hidden){e.preventDefault();$('edit').click()}
+}
+document.addEventListener('keydown',keys);
+addEventListener('pagehide',()=>{if(editing()&&changed())saveDraft()});
+
+/* ───────── 문서 메뉴 ───────── */
+const menu=on=>{$('moreBox').hidden=!on;$('more').setAttribute('aria-expanded',on)};
+$('more').onclick=e=>{e.stopPropagation();menu($('moreBox').hidden)};
+document.addEventListener('click',()=>menu(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+addEventListener('blur',()=>menu(false));
+$('del').onclick=async()=>{
+  if(!alive(cur)||idOf(cur)===HOME||!confirm('이 문서를 삭제할까요? 휴지통에서 되돌릴 수 있어요.'))return;
+  if(await write(cur,{del:true})){open_(HOME);toast('휴지통으로 옮겼어요')}
+};
 $('deco').onclick=()=>{
-  const p=get(idOf(cur));
-  if(!p||p.del)return toast('문서를 먼저 저장해 주세요');
-  decoDialog('문서 꾸미기',p,'',(icon,banner)=>commit(get(idOf(cur)).body,false,{icon,banner}));
+  const p=alive(cur), t=cur;
+  if(p)decoDialog('문서 꾸미기',p,'',(icon,banner)=>write(t,{body:alive(t)?.body??p.body,icon,banner}));
 };
+$('rename').onclick=async()=>{
+  const p=alive(cur);if(!p)return;
+  const t=prompt('새 이름',p.title)?.trim().slice(0,80);
+  if(!t||t===p.title)return;
+  if(/[\[\]|]/.test(t))return toast('제목에 [ ] | 는 쓸 수 없어요');
+  if(idOf(t)===idOf(p.title))return toast('대소문자만 다른 이름으로는 바꿀 수 없어요');
+  if(alive(t))return toast('같은 이름의 문서가 이미 있어요');
+  if(await write(t,{body:p.body,icon:p.icon,banner:p.banner,js:trusted(p.title)})&&await write(p.title,{body:`#넘겨주기 [[${t}]]`,icon:'',banner:''})){open_(t);toast('이름을 바꿨어요. 예전 이름도 여기로 이어져요')}
+};
+$('link').onclick=()=>copy(urlOf(room,cur));
+$('saveMd').onclick=()=>download(cur+'.md',alive(cur).body,'text/markdown');
+$('print').onclick=()=>window.print();
 $('hist').onclick=()=>{
-  const h=get(idOf(cur))?.h||[];
-  dialog('<h3>이전 버전</h3>'+(h.map((r,i)=>`<p><button data-i="${i}">되돌리기</button> ${esc(r.by)}, ${new Date(r.t).toLocaleString('ko')}</p>`).join('')||'<p>아직 이전 버전이 없어요.</p>'));
-  $('dlg').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{commit(h[b.dataset.i].body);$('dlg').close()});
+  const t=cur, p=get(idOf(t)), h=p?.h||[];
+  dialog('<h3>기록</h3><p>이 기기가 받은 버전이 최근 '+HMAX+'개까지 남아요.</p>'+(h.map((r,i)=>`<div class="ver"><span>${esc(r.by)}${r.au?` <small>${roleTag(r.au)}${code(r.au)}</small>`:''}, ${when(r.t)}</span><button data-d="${i}">지금과 비교</button>${canEdit(t)?`<button data-i="${i}">되돌리기</button>`:''}</div>`).join('')||'<p>아직 이전 버전이 없어요.</p>')+'<div id="df"></div>',true);
+  $('dlg').querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const body=h[b.dataset.i].body;$('dlg').close();if(await write(t,{body,js:false}))toast('되돌렸어요')});
+  $('dlg').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    const cut=s=>s.replace(/(data:[^"')\s]{40})[^"')\s]+/g,'$1…').split('\n');
+    const a=cut(h[b.dataset.d].body), n=cut(p.del?'':p.body), d=diff(a,n), rows=[];let at=0;
+    const same=(x,y)=>{const L=a.slice(x,y);L.length>6?rows.push(...L.slice(0,x?2:0).map(l=>['',l]),['gap',`… 같은 줄 ${L.length-(x?2:0)-(y<a.length?2:0)}개 …`],...L.slice(y<a.length?-2:L.length).map(l=>['',l])):rows.push(...L.map(l=>['',l]))};
+    for(const [x,y,u,v] of d){same(at,x);rows.push(...a.slice(x,y).map(l=>['sub','− '+l]),...n.slice(u,v).map(l=>['add','+ '+l]));at=y}
+    same(at,a.length);
+    $('df').innerHTML='<div class="diff">'+(d.length?rows.map(([c,l])=>`<div class="${c}">${esc(l)}</div>`).join(''):'지금 내용과 같아요.')+'</div>';
+    $('df').scrollIntoView({block:'nearest'});
+  });
 };
-$('new').onclick=()=>{const t=prompt('새 문서 제목');if(t&&t.trim()){open_(t);if(!get(idOf(cur))||get(idOf(cur)).del)$('edit').click()}};
+function create(t){
+  t=t?.trim();if(!t)return;
+  if(!canEdit())return toast(whyNot());
+  if(/[\[\]|]/.test(t))return toast('제목에 [ ] | 는 쓸 수 없어요');
+  $('q').value='';open_(t);if(!alive(cur)&&!$('edit').hidden)$('edit').click();
+}
+$('new').onclick=()=>create(prompt('새 문서 제목',$('q').value));
+
+/* ───────── 위키 메뉴 ───────── */
 $('wikis').onchange=e=>go(e.target.value);
+$('brand').onclick=()=>open_(HOME);
 $('make').onclick=()=>{
-  dialog(`<h3>새 위키 만들기</h3><p>고유한 ID를 가진 별도 네트워크가 생겨요.</p><input id="wn" maxlength="30" placeholder="위키 이름"><label>테마 색<input id="wc" type="color" value="#ffd21f"></label><button class="go" id="ok">만들기</button>
+  dialog(`<h3>새 위키 만들기</h3><input id="wn" maxlength="30" placeholder="위키 이름" aria-label="위키 이름">
+  <label class="pickone"><input type="radio" name="ot" value="o" checked> 👑 <b>주인 있는 위키</b><small>내가 주인이 돼요. 설정과 JS를 나만 정하고, 운영자를 임명할 수 있어요.</small></label>
+  <label class="pickone"><input type="radio" name="ot" value="w"> 🤝 <b>모두의 위키</b><small>주인이 없어요. 누구나 모든 것을 바꾸고, JS는 쓸 수 없어요. 나중에 주인을 정할 수 없어요.</small></label>
+  <div id="rules">${rules('all','off')}</div><label>테마 색<input id="wc" type="color" value="#ffd21f"></label><button class="go" id="ok">만들기</button>
   <p>초대받은 위키가 있다면</p><input id="jid" placeholder="위키 링크 또는 ID"><button id="join">참가</button>`);
-  $('ok').onclick=()=>{
+  $('dlg').querySelectorAll('[name=ot]').forEach(i=>i.onchange=()=>$('rules').hidden=i.value==='w');
+  $('ok').onclick=async()=>{
+    if($('dlg').querySelector('[name=ot]:checked').value==='o'){
+      try{
+        const c={name:$('wn').value.trim()||'새 위키',color:$('wc').value,icon:'',banner:'',owner:nick(),edit:$('ce').value,js:$('cj').value,t:Date.now()};
+        const k=await crypto.subtle.generateKey(ALG,true,['sign','verify']), raw=await crypto.subtle.exportKey('raw',k.publicKey), id=await ownerId(raw);
+        c.pub=b64(raw);c.sig=await sign(k.privateKey,cfgText(c,id));
+        // 열쇠가 저장되지 않으면 주인 없는 채로 남으니 만들지 않는다
+        if(!store('pz-key:'+id,JSON.stringify(await crypto.subtle.exportKey('jwk',k.privateKey)))||!store('pozawiki:'+id+':meta',JSON.stringify(c)))return;
+        store('pz-hello',id);$('dlg').close();go(id);
+      }catch(e){console.warn(e);toast('이 브라우저에서는 주인 열쇠를 만들 수 없어요. https 주소에서 열어 주세요')}
+      return;
+    }
     const id='w-'+[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
     store('pozawiki:'+id+':meta',JSON.stringify({name:$('wn').value.trim()||'새 위키',color:$('wc').value,t:Date.now()}));
     $('dlg').close();go(id);
   };
   $('join').onclick=()=>{
-    const id=($('jid').value.trim().split('#').pop()).toLowerCase();
-    if(!/^(main|w-[0-9a-f]{32})$/.test(id))return toast('위키 ID를 확인해 주세요');
+    const id=undo($('jid').value.trim().split('#').pop().split('&p=')[0]).toLowerCase();
+    if(!/^(main|[wo]-[0-9a-f]{32})$/.test(id))return toast('위키 ID를 확인해 주세요');
     $('dlg').close();go(id);
   };
 };
 $('setting').onclick=()=>{
   if(PUBLIC)return toast('공용방 꾸밈은 고정이에요');
+  if(OWNED&&(!priv||!meta.sig))return ownDialog();
   const colors=['#ffd21f','#ff9f43','#ff7eb6','#8bd450','#4db8ff','#8b6cff'];
-  decoDialog('위키 꾸미기',meta,`<input id="wn" maxlength="30" value="${esc(meta.name)}"><p>${colors.map(c=>`<button data-c="${c}" style="background:${c};width:36px;height:36px" aria-label="${c}"></button>`).join(' ')}</p><input id="wc" type="color" value="${meta.color}">`,
-    (icon,banner)=>mergeMeta({name:$('wn').value.trim()||meta.name,color:$('wc').value,icon,banner,t:Math.max(Date.now(),meta.t+1)}));
+  decoDialog('위키 설정',meta,`${OWNED?rules(meta.edit,meta.js):''}<input id="wn" maxlength="30" aria-label="위키 이름" value="${esc(meta.name)}"><p>${colors.map(c=>`<button data-c="${c}" style="background:${c};width:36px;height:36px" aria-label="${c}"></button>`).join(' ')}</p><input id="wc" type="color" aria-label="테마 색" value="${meta.color}">`,
+    (icon,banner)=>{
+      const c={name:$('wn').value.trim()||meta.name,color:$('wc').value,icon,banner};
+      OWNED?saveCfg({...c,edit:$('ce').value,js:$('cj').value}):mergeMeta({...c,t:Math.max(Date.now(),meta.t+1)});
+    });
   $('dlg').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>$('wc').value=b.dataset.c);
 };
 $('mergeBtn').onclick=()=>{
+  if(!canEdit())return toast(whyNot());
   const others=Object.entries(wikis).filter(([id])=>id!==room);
   if(!others.length)return toast('가져올 다른 위키가 없어요');
-  dialog(`<h3>위키 머지</h3><p>고른 위키의 문서를 지금 위키로 합쳐요. 제목이 같으면 최신 수정본을 쓰고, 이전 내용은 기록에 남아요.</p><select id="from">${others.map(([id,n])=>`<option value="${esc(id)}">${esc(n)} (${esc(id.slice(-4))})</option>`).join('')}</select> <button class="go" id="ok">머지</button>`);
-  $('ok').onclick=()=>{
-    if(document.body.classList.contains('editing'))return toast('편집을 먼저 끝내 주세요');
-    let src={};try{src=JSON.parse(load('pozawiki:'+$('from').value))||{}}catch{}
+  dialog(`<h3>위키 머지</h3><p>고른 위키의 문서를 지금 위키로 합쳐요. 제목이 같으면 최신 수정본을 쓰고, 이전 내용은 기록에 남아요.</p><select id="from" aria-label="가져올 위키">${others.map(([id,n])=>`<option value="${esc(id)}">${esc(n)} (${esc(id.slice(-4))})</option>`).join('')}</select><button class="go" id="ok">머지</button>`);
+  $('ok').onclick=async()=>{
+    if(editing())return toast('편집을 먼저 끝내 주세요');
+    const from=await readRoom($('from').value);
     if(!confirm('합친 문서는 이 위키의 모든 참여자에게 전달돼요. 진행할까요?'))return;
-    const count=Object.values(src).filter(p=>!p.del&&merge(wireData(p))).length;
+    let count=0;for(const p of Object.values(from))if(!p.del&&await importPage(wireData(p)))count++;
     $('dlg').close();toast(`문서 ${count}개를 합쳤어요`);
   };
 };
+const backup=()=>JSON.stringify(Object.values(pages).filter(p=>p.t).map(wireData));
+async function restore(text){
+  try{const a=JSON.parse(text);if(!Array.isArray(a))throw 0;let n=0;for(const p of a)if(await importPage(p))n++;toast(`문서 ${n}개를 가져왔어요`);return true}catch{toast('포자위키 백업이 아니에요')}
+}
 $('share').onclick=()=>{
-  dialog(`<h3>공유</h3><p>아래 링크나 ID를 보내면 같은 위키에 참가해요.</p><input readonly value="${esc(location.href)}"><input readonly value="${esc(room)}">
-  <button class="go" id="mk">백업 토렌트 만들기</button><textarea id="mag" rows="3" placeholder="마그넷 링크"></textarea><button id="im">마그넷에서 가져오기</button>`);
+  const row=(n,v)=>`<label>${n}<span class="copy"><input readonly value="${esc(v)}"><button data-copy="${esc(v)}">복사</button></span></label>`;
+  dialog(`<h3>공유</h3><p>링크나 ID를 보내면 같은 위키에 참가해요.</p>${row('위키 링크',urlOf(room))}${cur===HOME?'':row('지금 보는 문서 링크',urlOf(room,cur))}${row('위키 ID',room)}
+  <h3>백업</h3><p>모든 문서를 파일로 저장해 두면 언제든 다시 가져올 수 있어요.</p><p><button class="go" id="bk">백업 파일 저장</button> <button id="bi">백업 파일 가져오기</button></p>
+  <details><summary>토렌트로 백업 주고받기</summary><p><button id="mk">백업 토렌트 만들기</button> <button id="im">마그넷에서 가져오기</button></p><textarea id="mag" rows="3" placeholder="마그넷 링크" aria-label="마그넷 링크"></textarea></details>`);
+  $('dlg').querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copy(b.dataset.copy));
+  $('bk').onclick=()=>download(`${meta.name}-${new Date().toLocaleDateString('sv')}.json`,backup(),'application/json');
+  $('bi').onclick=()=>{const i=Object.assign(document.createElement('input'),{type:'file',accept:'.json,application/json'});i.onchange=async()=>{if(i.files[0]&&await restore(await i.files[0].text()))$('dlg').close()};i.click()};
   $('mk').onclick=()=>{
     if(!client)return toast('연결이 필요해요');
-    const out=$('mag'), file=new File([JSON.stringify(Object.values(pages).map(wireData))],'pozawiki.json');
+    const out=$('mag'), file=new File([backup()],'pozawiki.json');
     client.seed(file,{announce:TRACKERS},t=>{out.value=t.magnetURI;toast('이 탭이 열려 있는 동안 배포해요')});
   };
   $('im').onclick=()=>{
@@ -362,26 +1385,36 @@ $('share').onclick=()=>{
     if(!client||!m.startsWith('magnet:'))return toast('마그넷 링크를 확인해 주세요');
     toast('가져오는 중');
     client.add(m,{announce:TRACKERS},t=>{
-      if(t.length>5e6){t.destroy();return toast('파일이 너무 커요')}
-      t.files[0].getBlob(async(e,blob)=>{
-        try{JSON.parse(await blob.text()).forEach(p=>merge(p));toast('가져왔어요')}catch{toast('포자위키 백업이 아니에요')}
-      });
+      if(t.length>5e7){t.destroy();return toast('파일이 너무 커요')}
+      t.files[0].getBlob(async(e,blob)=>e?toast('가져오지 못했어요'):restore(await blob.text()));
     });
   };
 };
+$('net').onclick=()=>{
+  if(!client)return connect();
+  const rows=[...peers].map(w=>{const x=who.get(w);return`<li>${!x?'예전 버전을 쓰는 포자':x.node?`📡 ${esc(x.nick||'익명 포자')} (노드)`:`${esc(x.nick||'익명 포자')}${x.id?` ${roleTag(x.id)}${code(x.id)}`:''}, ‘${esc(x.page)}’ ${x.edit?'편집 중':'보는 중'}`}</li>`}).join('');
+  dialog(`<h3>접속 중</h3>${rows?`<ul>${rows}</ul>`:'<p>아직 연결된 사람이 없어요. 공유 링크를 보내 보세요. 고친 내용은 이 기기에 저장되고, 누군가 들어오면 전달돼요.</p>'}<p>내 닉네임과 보고 있는 문서 이름도 연결된 사람에게 보여요.</p>`);
+};
+
+/* ───────── 화면 설정 ───────── */
 function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='dark'?'☀️':'🌙'}
 theme(load('pz-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 $('theme').onclick=()=>{
   const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
   theme(t);store('pz-theme',t);
-  document.body.classList.contains('editing')?render($('prev'),$('src').value):show();
+  if(editing())render($('prev'),src.value);show();
 };
 $('menu').onclick=()=>document.body.classList.toggle('open');
-$('q').oninput=list;
+$('q').oninput=list;$('mode').onchange=list;
+$('q').onkeydown=e=>{
+  if(e.isComposing)return;
+  if(e.key==='Enter'&&$('q').value.trim()){const b=$('list').querySelector('button');b?b.click():create($('q').value)}
+  else if(e.key==='Escape'){$('q').value='';list();$('q').blur()}
+};
 $('nick').value=load('pz-nick')||'';
-$('nick').onchange=()=>store('pz-nick',$('nick').value);
-onhashchange=()=>location.reload();
-// 노드 모드: 고른 위키마다 숨은 프레임이 연결을 맡는다
+$('nick').onchange=()=>{store('pz-nick',$('nick').value.trim());tell()};
+
+/* ───────── 노드 모드: 고른 위키마다 숨은 프레임이 연결을 맡는다 ───────── */
 let hosted=[], lock=null;
 const frames=new Map(), counts={};
 async function wake(){
@@ -395,32 +1428,46 @@ function setNode(ids){
   for(const id of ids){
     if(id===room||frames.has(id))continue;
     const f=document.createElement('iframe'), u=new URL(location.href);
-    u.search='?node='+id;u.hash=id;
+    u.search='?node='+encodeURIComponent(id);u.hash=encodeURIComponent(id);
     f.name='pz-node';f.src=u.href;f.tabIndex=-1;f.setAttribute('aria-hidden','true');
     f.style.cssText='position:fixed;left:-9px;width:1px;height:1px;min-height:0;opacity:0';
     document.body.append(f);frames.set(id,f);
   }
-  $('nodeBtn').textContent=ids.length?`📡 노드 ${ids.length}개 실행 중`:'📡 노드 되기';
+  $('nodeBtn').innerHTML=ids.length?`📡 ${ids.length}<span class="lbl">개 실행 중</span>`:'📡<span class="lbl"> 노드 되기</span>';
   if(ids.length)wake();else{lock?.release();lock=null}
 }
 addEventListener('message',e=>{
   const id=e.data?.pz;
-  if(frames.get(id)?.contentWindow===e.source)counts[id]=e.data.n;
+  if(frames.get(id)?.contentWindow===e.source)counts[id]=+e.data.n||0;
 });
 document.addEventListener('visibilitychange',wake);
 $('nodeBtn').onclick=()=>{
-  dialog(`<h3>노드 되기</h3><p>고른 위키를 이 기기에서 계속 배포해요. 이 화면을 켜 둔 채로 두세요.</p>${Object.entries(wikis).map(([id,n])=>`<label style="display:block"><input type="checkbox" style="width:auto" value="${esc(id)}" ${hosted.includes(id)||!hosted.length&&id===room?'checked':''}> ${esc(n)} (${esc(id.slice(-4))})${hosted.includes(id)?`, 피어 ${id===room?peers.size:counts[id]||0}명`:''}</label>`).join('')}<button class="go" id="ok">호스트 시작</button> <button id="stop">중지</button>`);
+  dialog(`<h3>노드 되기</h3><p>고른 위키를 이 기기에서 계속 배포해요. 이 화면을 켜 둔 채로 두세요.</p>${Object.entries(wikis).map(([id,n])=>`<label><input type="checkbox" value="${esc(id)}" ${hosted.includes(id)||!hosted.length&&id===room?'checked':''}> ${esc(n)} (${esc(id.slice(-4))})${hosted.includes(id)?`, 피어 ${id===room?peers.size:counts[id]||0}명`:''}</label>`).join('')}<p><button class="go" id="ok">호스트 시작</button> <button id="stop">중지</button></p>`);
   $('ok').onclick=()=>{
     const ids=[...$('dlg').querySelectorAll('input:checked')].map(i=>i.value);
+    navigator.storage?.persist?.().catch(()=>{}); // 브라우저가 문서를 임의로 지우지 않게 요청
     setNode(ids);$('dlg').close();toast(ids.length?`위키 ${ids.length}개를 호스트해요`:'노드를 껐어요');
   };
   $('stop').onclick=()=>{setNode([]);$('dlg').close()};
 };
-paint();show();connect();
-if(window.name!=='pz-node')try{
-  const saved=JSON.parse(sessionStorage.getItem('pz-node'));
-  if(saved?.length)setNode(saved);
-}catch{}
+
+/* ───────── 시작 ───────── */
+(async()=>{
+  await initOwner();paint();
+  db=await openDB();
+  if(db)db.onversionchange=()=>db.close();
+  const saved=await readRoom(room);
+  for(const [t,body] of Object.entries(DEFAULTS))pages[idOf(t)]={title:t,t:0,by:'포자',body};
+  Object.assign(pages,saved);
+  // 서명이 없던 이전 버전의 글은 운영진 기기가 확인 서명을 붙인다
+  if(iStaff())for(const p of Object.values(pages))if(p.t&&!p.sig)merge(await signPage({...wireData(p),js:false}));
+  open_(cur);connect();
+  if(load('pz-hello')===room&&!NODE){forget('pz-hello');if(priv)ownDialog()}
+  if(!NODE)try{
+    const ids=JSON.parse(sessionStorage.getItem('pz-node'));
+    if(ids?.length)setNode(ids);
+  }catch{}
+})();
 </script>
 </body>
 </html>
